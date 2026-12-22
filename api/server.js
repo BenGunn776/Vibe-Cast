@@ -1212,7 +1212,13 @@ app.use(express.static(projectRoot, { setHeaders: staticAssetHeaders }))
 
 // Legacy asset aliases for root icon requests
 app.get('/favicon.ico', (req, res) =>
-	res.sendFile(path.join(projectRoot, 'assets/icons/icon.png')),
+	res.sendFile(path.join(projectRoot, 'assets/icons/favicon-32.png')),
+)
+app.get('/favicon.svg', (req, res) =>
+	res.sendFile(path.join(projectRoot, 'assets/icons/favicon.svg')),
+)
+app.get('/apple-touch-icon.png', (req, res) =>
+	res.sendFile(path.join(projectRoot, 'assets/icons/apple-touch-icon.png')),
 )
 app.get('/icon.png', (req, res) =>
 	res.sendFile(path.join(projectRoot, 'assets/icons/icon.png')),
