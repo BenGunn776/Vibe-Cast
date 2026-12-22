@@ -250,22 +250,22 @@ let pausedAtTimestamp = 0
 let lastLockTrackSwitchAt = 0
 let isTabsMaskUpdatePending = false
 let eqFilters = []
-const eqFrequencies = [60, 250, 1000, 4000, 16000]
+const eqFrequencies = [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
 let currentEqPreset = 'Flat'
 
 const eqPresets = {
-	Flat: [0, 0, 0, 0, 0],
-	'Bass+': [6, 4, 0, -1, -2],
-	'Deep Bass': [8, 5, -1, -2, -1],
-	'Lo-Fi': [4, 2, -1, -3, -5],
-	Vinyl: [3, 2, 1, -2, -4],
-	Night: [3, 1, -1, -2, -3],
-	Chill: [3, 2, 0, 1, 2],
-	Jazz: [3, 1, 0, 2, 3],
-	Ambient: [2, 0, -1, 2, 4],
-	Vocal: [-3, -1, 4, 3, 1],
-	Techno: [5, 3, -1, 3, 4],
-	Clear: [1, 2, 1, 3, 5],
+	Flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+	'Bass+': [6, 5, 4, 2, 0, 0, -1, -1, -2, -2],
+	'Deep Bass': [9, 7, 5, 2, -1, -1, -2, -2, -1, -1],
+	'Lo-Fi': [4, 4, 3, 2, 0, -1, -2, -3, -5, -6],
+	Vinyl: [3, 3, 2, 2, 1, 0, -1, -2, -3, -4],
+	Night: [3, 3, 2, 1, 0, -1, -2, -2, -3, -3],
+	Chill: [3, 3, 2, 1, 0, 0, 1, 1, 2, 2],
+	Jazz: [3, 2, 1, 2, 0, -1, 0, 2, 3, 3],
+	Ambient: [2, 2, 1, 0, -1, -1, 1, 2, 3, 4],
+	Vocal: [-3, -2, -1, 0, 2, 4, 4, 3, 1, 0],
+	Techno: [6, 5, 3, 1, -1, -1, 1, 3, 4, 4],
+	Clear: [0, 1, 1, 1, 0, 1, 2, 3, 4, 5],
 }
 
 const eqPresetDescriptions = {
@@ -1313,7 +1313,7 @@ function initAudioAnalyzer() {
 				filter.type = 'peaking'
 			}
 			filter.frequency.value = freq
-			filter.Q.value = 1.0
+			filter.Q.value = index === 0 || index === eqFrequencies.length - 1 ? 0.7 : 1.4
 			filter.gain.value = 0
 			lastNode.connect(filter)
 			lastNode = filter
@@ -2393,6 +2393,9 @@ function renderPlaylist(stations, genreTag, isFavoritesMode = false) {
           </span>
         </div>
       </div>
+      <div class="li-playing-indicator" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
     `
 
 		const imgEl = li.querySelector('img')
@@ -2506,13 +2509,28 @@ function handleDragEnd() {
 }
 
 function updatePlaylistHighlight() {
+	if (!playlist) return
 	const items = playlist.querySelectorAll('li')
-	items.forEach(li => li.classList.remove('active-station'))
-	if (currentActiveStation) {
-		const currentLi = playlist.querySelector(
-			`li[data-uuid="${currentActiveStation.stationuuid}"]`,
-		)
-		if (currentLi) currentLi.classList.add('active-station')
+	const activeUuid = currentActiveStation && currentActiveStation.stationuuid != null
+		? String(currentActiveStation.stationuuid)
+		: ''
+	items.forEach(li => {
+		li.classList.remove('active-station', 'active', 'is-playing')
+		li.removeAttribute('aria-current')
+	})
+	if (!activeUuid) return
+	let currentLi = null
+	items.forEach(li => {
+		if (!currentLi && li.getAttribute('data-uuid') === activeUuid) {
+			currentLi = li
+		}
+	})
+	if (currentLi) {
+		currentLi.classList.add('active-station', 'active')
+		currentLi.setAttribute('aria-current', 'true')
+		if (isPlaying) {
+			currentLi.classList.add('is-playing')
+		}
 	}
 }
 
@@ -3226,6 +3244,7 @@ function handleAudioWaiting() {
 
 function updateUIState(playing) {
 	updateFlashingDots(playing)
+	updatePlaylistHighlight()
 	if (playing) {
 		clearPlaybackTimers()
 		streamStatusIcon.style.color = ''
@@ -4247,12 +4266,13 @@ function createAndInjectEqPopup() {
 
 	let slidersHtml = ''
 	eqFrequencies.forEach((freq, idx) => {
-		const label = freq >= 1000 ? `${freq / 1000}kHz` : `${freq}Hz`
+		const label = freq >= 1000 ? `${freq / 1000}k` : `${freq}`
+		const ariaLabel = freq >= 1000 ? `${freq / 1000} kHz` : `${freq} Hz`
 		slidersHtml += `
       <div class="eq-slider-container">
-        <span class="eq-freq-label">${label}</span>
-        <input type="range" class="eq-band-slider" data-index="${idx}" min="-10" max="10" step="1" value="0" aria-label="${label}">
-        <span class="eq-val-label" data-index="${idx}">0dB</span>
+        <span class="eq-freq-label" title="${ariaLabel}">${label}</span>
+        <input type="range" class="eq-band-slider" data-index="${idx}" min="-10" max="10" step="1" value="0" aria-label="${ariaLabel}">
+        <span class="eq-val-label" data-index="${idx}">0</span>
       </div>
     `
 	})
@@ -4275,6 +4295,7 @@ function createAndInjectEqPopup() {
     <div class="eq-presets-grid">
       ${presetButtonsHtml}
     </div>
+    <div class="timer-section-label">Полосы частот (10, дБ)</div>
     <div class="eq-sliders-wrapper">
       ${slidersHtml}
     </div>
@@ -4311,7 +4332,7 @@ function createAndInjectEqPopup() {
 			const val = parseInt(slider.value, 10)
 			if (eqFilters[idx]) eqFilters[idx].gain.value = val
 			const labels = eqPopupDiv.querySelectorAll('.eq-val-label')
-			if (labels[idx]) labels[idx].innerText = `${val > 0 ? '+' : ''}${val}dB`
+			if (labels[idx]) labels[idx].innerText = `${val > 0 ? '+' : ''}${val}`
 			currentEqPreset = 'Custom'
 			const statusEl = document.getElementById('eq-status-text')
 			if (statusEl) statusEl.innerText = 'Эквалайзер: Custom'
@@ -4342,14 +4363,14 @@ function setEqPreset(presetName) {
 		})
 	}
 
-	const gains = eqPresets[presetName] || [0, 0, 0, 0, 0]
+	const gains = eqPresets[presetName] || eqFrequencies.map(() => 0)
 	gains.forEach((gainVal, idx) => {
 		if (eqFilters[idx]) eqFilters[idx].gain.value = gainVal
 		if (popup) {
 			const slider = popup.querySelector(`.eq-band-slider[data-index="${idx}"]`)
 			const label = popup.querySelector(`.eq-val-label[data-index="${idx}"]`)
 			if (slider) slider.value = gainVal
-			if (label) label.innerText = `${gainVal > 0 ? '+' : ''}${gainVal}dB`
+			if (label) label.innerText = `${gainVal > 0 ? '+' : ''}${gainVal}`
 		}
 	})
 	saveEqSettings()
@@ -4374,11 +4395,17 @@ function applySavedEqSettings() {
 		if (savedPreset) currentEqPreset = savedPreset
 		if (savedGains && eqFilters.length > 0) {
 			const gains = JSON.parse(savedGains)
-			gains.forEach((g, idx) => {
-				if (eqFilters[idx]) eqFilters[idx].gain.value = g
-			})
+			if (Array.isArray(gains) && gains.length === eqFrequencies.length) {
+				gains.forEach((g, idx) => {
+					if (eqFilters[idx]) eqFilters[idx].gain.value = Number(g) || 0
+				})
+			} else if (eqPresets[currentEqPreset]) {
+				setEqPreset(currentEqPreset)
+			} else {
+				setEqPreset('Flat')
+			}
 		} else if (currentEqPreset !== 'Flat') {
-			setEqPreset(currentEqPreset)
+			setEqPreset(eqPresets[currentEqPreset] ? currentEqPreset : 'Flat')
 		}
 		updateEqButtonState()
 	} catch (e) {
@@ -4404,7 +4431,7 @@ function syncEqPopupUIElements() {
 		const slider = popup.querySelector(`.eq-band-slider[data-index="${idx}"]`)
 		const label = popup.querySelector(`.eq-val-label[data-index="${idx}"]`)
 		if (slider) slider.value = gainVal
-		if (label) label.innerText = `${gainVal > 0 ? '+' : ''}${gainVal}dB`
+		if (label) label.innerText = `${gainVal > 0 ? '+' : ''}${gainVal}`
 	})
 }
 
