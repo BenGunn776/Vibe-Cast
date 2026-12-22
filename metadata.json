@@ -1,0 +1,6 @@
+{
+  "name": "Vibe-Cast Radio",
+  "description": "Interactive online radio streaming app with mood visualizer, genre playlists, sleep timer, equalizer, and favorites manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="100%" height="100%">
+  <rect width="400" height="400" fill="#09090b"/>
+  <rect x="24" y="24" width="352" height="352" fill="none" stroke="#dc2626" stroke-width="6"/>
+  <text x="200" y="182" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="78" font-weight="900" fill="#ffffff" letter-spacing="-2">KNAC</text>
+  <text x="200" y="222" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="24" font-weight="800" fill="#facc15" letter-spacing="8">.COM</text>
+  <rect x="65" y="258" width="270" height="54" fill="#dc2626"/>
+  <text x="200" y="295" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="30" font-weight="900" fill="#ffffff" letter-spacing="5">PURE ROCK</text>
+</svg>

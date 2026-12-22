@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-ug" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111111"/>
+      <stop offset="100%" stop-color="#1c1917"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EF4444"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" rx="60" fill="url(#bg-ug)"/>
+  <rect x="30" y="30" width="340" height="340" rx="40" fill="none" stroke="#333333" stroke-width="2"/>
+  <!-- Speaker Cone -->
+  <circle cx="200" cy="175" r="80" fill="#1a1a1a" stroke="url(#gold)" stroke-width="6"/>
+  <circle cx="200" cy="175" r="45" fill="#222222" stroke="#444" stroke-width="3"/>
+  <circle cx="200" cy="175" r="20" fill="url(#gold)"/>
+  <!-- Bass shockwaves -->
+  <path d="M80,140 A135,135 0 0,0 80,210" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+  <path d="M60,120 A165,165 0 0,0 60,230" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round" opacity="0.3"/>
+  <path d="M320,140 A135,135 0 0,1 320,210" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+  <path d="M340,120 A165,165 0 0,1 340,230" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round" opacity="0.3"/>
+  <text x="200" y="305" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-size="24" font-weight="900" fill="#FFFFFF" letter-spacing="3">UNDERGROUND</text>
+  <text x="200" y="338" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-size="20" font-weight="800" fill="url(#gold)" letter-spacing="6">BASS UK</text>
+</svg>

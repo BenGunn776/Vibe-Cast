@@ -1,0 +1,89 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Build Cordova Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK 34 & Build Tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('config.xml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Sync www and resources
+        run: node prepare-build.js
+
+      - name: Install Cordova CLI
+        run: npm install -g cordova@12
+
+      - name: Prepare isolated Cordova workspace
+        run: |
+          BUILD_DIR="${RUNNER_TEMP}/cordova-app"
+          rm -rf "$BUILD_DIR"
+          mkdir -p "$BUILD_DIR"
+          cp config.xml "$BUILD_DIR/config.xml"
+          cp -r www "$BUILD_DIR/www"
+          cp -r resources "$BUILD_DIR/resources"
+          printf '{"name":"vibe-cast-radio","version":"1.0.0","private":true}\n' > "$BUILD_DIR/package.json"
+
+      - name: Add Android platform and plugins
+        working-directory: ${{ runner.temp }}/cordova-app
+        run: cordova platform add android@13.0.0 --no-telemetry
+
+      - name: Build Debug APK
+        working-directory: ${{ runner.temp }}/cordova-app
+        run: cordova build android --debug --no-telemetry
+
+      - name: Prepare APK artifact
+        run: |
+          mkdir -p "${RUNNER_TEMP}/apk-output"
+          APK_PATH=$(find "${RUNNER_TEMP}/cordova-app/platforms/android/app/build/outputs/apk/debug" -name "*.apk" | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            echo "Debug APK not found!"
+            exit 1
+          fi
+          cp "$APK_PATH" "${RUNNER_TEMP}/apk-output/Vibe-Cast-debug.apk"
+          ls -lh "${RUNNER_TEMP}/apk-output/Vibe-Cast-debug.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vibe-Cast-APK
+          path: ${{ runner.temp }}/apk-output/Vibe-Cast-debug.apk
+          if-no-files-found: error
+          retention-days: 30

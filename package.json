@@ -1,0 +1,17 @@
+{
+	"name": "vibe-cast-radio",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "node api/server.js",
+		"start": "node api/server.js",
+		"build": "node prepare-build.js",
+		"package": "node prepare-build.js --zip",
+		"optimize:images": "node optimize-images.js",
+		"lint": "node --check api/server.js"
+	},
+	"dependencies": {
+		"express": "^4.21.2"
+	}
+}
