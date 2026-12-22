@@ -419,14 +419,15 @@ button:focus-visible,
 	width: 100%;
 	max-width: 1200px;
 	margin: 0 auto;
-	min-height: 100vh;
-	min-height: 100dvh;
+	height: 100vh;
+	height: 100dvh;
+	max-height: 100dvh;
 	padding: 28px 24px;
 	display: grid;
 	grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
 	gap: 24px;
 	align-items: stretch;
-	overflow-x: clip;
+	overflow: hidden;
 }
 
 .jp-hero-col,
@@ -439,15 +440,11 @@ button:focus-visible,
 	flex-direction: column;
 	position: relative;
 	box-shadow: 0 28px 64px rgba(0, 0, 0, 0.34);
-}
-
-.jp-hero-col {
-	min-height: 680px;
-	max-height: calc(100dvh - 56px);
-}
-
-.jp-content-col {
-	max-height: calc(100dvh - 56px);
+	width: 100%;
+	height: 100%;
+	min-width: 0;
+	min-height: 0;
+	max-height: 100%;
 }
 
 /* Top bar */
@@ -455,7 +452,8 @@ button:focus-visible,
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 18px 24px 14px;
+	height: 68px;
+	padding: 12px 24px;
 	flex-shrink: 0;
 	position: relative;
 	z-index: 4;
@@ -503,8 +501,8 @@ button:focus-visible,
 /* Rainy window hero stage */
 .jp-hero-stage {
 	position: relative;
-	flex: 1;
-	min-height: 360px;
+	flex: 1 1 0%;
+	min-height: 0;
 	overflow: hidden;
 	display: flex;
 	align-items: flex-end;
@@ -2025,7 +2023,12 @@ button:focus-visible,
 		width: 100%;
 		max-width: 100%;
 		min-width: 0;
+		height: auto;
+		max-height: none;
+		min-height: 100vh;
+		min-height: 100svh;
 		overflow-x: clip;
+		overflow-y: visible;
 		background: var(--jp-surface);
 	}
 
@@ -2034,19 +2037,26 @@ button:focus-visible,
 		width: 100%;
 		max-width: 100%;
 		min-width: 0;
+		height: auto;
 		border-radius: 0;
 		border: none;
 		box-shadow: none;
 		max-height: none;
 		min-height: 0;
+		flex-shrink: 0;
 		overflow-x: clip;
 		overflow-y: visible;
+	}
+
+	.jp-content-col {
+		flex: 1 0 auto;
 	}
 
 	.jp-topbar {
 		width: 100%;
 		max-width: 100%;
-		padding: calc(12px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 12px max(18px, env(safe-area-inset-left, 0px));
+		height: calc(58px + env(safe-area-inset-top, 0px));
+		padding: env(safe-area-inset-top, 0px) max(18px, env(safe-area-inset-right, 0px)) 0 max(18px, env(safe-area-inset-left, 0px));
 	}
 
 	.jp-brand {
@@ -2057,11 +2067,12 @@ button:focus-visible,
 	}
 
 	.jp-hero-stage {
+		flex: 0 0 auto;
 		width: 100%;
 		max-width: 100%;
-		min-height: 290px;
-		height: 38vh;
-		max-height: 380px;
+		height: clamp(280px, 38svh, 360px);
+		min-height: 280px;
+		max-height: 360px;
 	}
 
 	.jp-glass-card {
@@ -2074,6 +2085,7 @@ button:focus-visible,
 		width: 100%;
 		max-width: 100%;
 		height: 38px;
+		flex-shrink: 0;
 	}
 
 	.jp-transport {
@@ -2081,6 +2093,7 @@ button:focus-visible,
 		max-width: 100%;
 		padding: 8px clamp(12px, 5.5vw, 26px) 18px;
 		gap: 4px;
+		flex-shrink: 0;
 	}
 
 	.jp-play-circle {
@@ -2226,6 +2239,18 @@ button:focus-visible,
 
 /* Desktop view visibility toggling */
 @media (min-width: 901px) {
+	html,
+	body {
+		overflow: hidden;
+	}
+
+	.jp-content-scroll {
+		flex: 1 1 0%;
+		min-height: 0;
+		overflow-y: auto;
+		scrollbar-gutter: stable;
+	}
+
 	body[data-jp-view='search'] #jp-home-section,
 	body[data-jp-view='favorites'] #jp-home-section,
 	body[data-jp-view='settings'] #jp-home-section,
