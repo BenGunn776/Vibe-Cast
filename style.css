@@ -34,7 +34,12 @@ html,
 body {
 	margin: 0;
 	padding: 0;
+	width: 100%;
+	max-width: 100%;
 	min-height: 100%;
+	overflow-x: hidden;
+	overflow-x: clip;
+	overscroll-behavior-x: none;
 }
 
 body {
@@ -45,7 +50,6 @@ body {
 	color: var(--jp-text);
 	min-height: 100vh;
 	min-height: 100dvh;
-	overflow-x: hidden;
 	letter-spacing: 0.01em;
 }
 
@@ -57,7 +61,9 @@ button {
 
 .jp-compat-hooks,
 .sr-only-node {
-	position: absolute !important;
+	position: fixed !important;
+	top: 0 !important;
+	left: 0 !important;
 	width: 1px !important;
 	height: 1px !important;
 	padding: 0 !important;
@@ -182,6 +188,7 @@ button:focus-visible,
 .jp-shell {
 	position: relative;
 	z-index: 1;
+	width: 100%;
 	max-width: 1200px;
 	margin: 0 auto;
 	min-height: 100vh;
@@ -191,6 +198,7 @@ button:focus-visible,
 	grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
 	gap: 24px;
 	align-items: stretch;
+	overflow-x: clip;
 }
 
 .jp-hero-col,
@@ -553,7 +561,7 @@ button:focus-visible,
 	border: 1px solid var(--jp-border);
 	border-radius: 16px;
 	padding: 14px 16px;
-	width: 210px;
+	width: min(210px, calc(100vw - 32px));
 	box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
 	display: flex;
 	flex-direction: column;
@@ -623,6 +631,10 @@ button:focus-visible,
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	scroll-margin-top: 16px;
 }
 
 .jp-section-head {
@@ -630,6 +642,8 @@ button:focus-visible,
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
+	min-width: 0;
+	width: 100%;
 }
 
 .jp-section-title {
@@ -638,6 +652,10 @@ button:focus-visible,
 	font-weight: 600;
 	letter-spacing: -0.015em;
 	color: var(--jp-text);
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .jp-link-btn {
@@ -747,13 +765,15 @@ button:focus-visible,
 .jp-catalog-right {
 	display: flex;
 	align-items: center;
-	gap: 12px;
+	gap: 10px;
+	flex-shrink: 0;
 }
 
 .jp-count-text {
 	font-size: 12.5px;
 	color: var(--jp-text-muted);
 	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 
 .sort-control-wrapper {
@@ -909,6 +929,9 @@ button:focus-visible,
 .playlist-wrapper {
 	position: relative;
 	min-height: 120px;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
 }
 
 .jp-station-list,
@@ -919,17 +942,25 @@ button:focus-visible,
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
 }
 
 #playlist li {
 	display: flex;
 	align-items: center;
+	justify-content: space-between;
 	gap: 12px;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
 	padding: 8px 12px 8px 8px;
 	border-radius: 14px;
 	background: rgba(20, 46, 55, 0.56);
 	border: 1px solid var(--jp-border-soft);
 	cursor: pointer;
+	overflow: hidden;
 	transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
 }
 
@@ -943,6 +974,28 @@ button:focus-visible,
 	border-color: rgba(247, 161, 184, 0.44);
 }
 
+#playlist .li-left-block {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex: 1 1 0%;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+}
+
+#playlist .drag-handle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 36px;
+	color: var(--jp-text-muted);
+	flex-shrink: 0;
+	cursor: grab;
+	touch-action: none;
+}
+
 #playlist li img {
 	width: 48px;
 	height: 48px;
@@ -950,6 +1003,7 @@ button:focus-visible,
 	object-fit: cover;
 	flex-shrink: 0;
 	background: #0d232b;
+	display: block;
 }
 
 #playlist li img.transparent-logo {
@@ -959,11 +1013,13 @@ button:focus-visible,
 }
 
 #playlist .li-info {
-	flex: 1;
+	flex: 1 1 0%;
 	min-width: 0;
+	max-width: 100%;
 	display: flex;
 	flex-direction: column;
-	gap: 3px;
+	gap: 4px;
+	overflow: hidden;
 }
 
 #playlist .li-title {
@@ -973,6 +1029,7 @@ button:focus-visible,
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
+	display: block;
 }
 
 #playlist .li-sub,
@@ -982,6 +1039,31 @@ button:focus-visible,
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+#playlist .li-sub > span:last-child {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+}
+
+#playlist .badge-bitrate {
+	font-size: 10.5px;
+	font-weight: 600;
+	line-height: 1.2;
+	padding: 2px 6px;
+	border-radius: 6px;
+	background: rgba(247, 161, 184, 0.14);
+	color: var(--jp-pink);
+	border: 1px solid rgba(247, 161, 184, 0.24);
+	flex-shrink: 0;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 
 #playlist .li-meta,
@@ -1361,57 +1443,108 @@ button:focus-visible,
 /* Mobile Layout: exact vertical minimalist mockup matching the user's screenshot */
 @media (max-width: 900px) {
 	.jp-shell {
-		padding: 0 0 calc(68px + env(safe-area-inset-bottom, 0px));
+		padding: 0 0 calc(72px + env(safe-area-inset-bottom, 0px));
 		display: flex;
 		flex-direction: column;
 		gap: 0;
+		width: 100%;
 		max-width: 100%;
+		min-width: 0;
+		overflow-x: clip;
 		background: var(--jp-surface);
 	}
 
 	.jp-hero-col,
 	.jp-content-col {
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
 		border-radius: 0;
 		border: none;
 		box-shadow: none;
 		max-height: none;
 		min-height: 0;
-		overflow: visible;
+		overflow-x: clip;
+		overflow-y: visible;
 	}
 
 	.jp-topbar {
-		padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 12px;
+		width: 100%;
+		max-width: 100%;
+		padding: calc(12px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 12px max(18px, env(safe-area-inset-left, 0px));
+	}
+
+	.jp-brand {
+		font-size: clamp(20px, 5.5vw, 24px);
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	.jp-hero-stage {
-		min-height: 310px;
-		height: 40vh;
-		max-height: 390px;
+		width: 100%;
+		max-width: 100%;
+		min-height: 290px;
+		height: 38vh;
+		max-height: 380px;
 	}
 
 	.jp-glass-card {
-		margin: 0 18px 20px;
-		width: min(260px, calc(100% - 36px));
-		padding: 20px 18px 18px;
+		margin: 0 16px 18px;
+		width: min(280px, calc(100% - 32px));
+		padding: 18px 16px 16px;
 	}
 
 	.jp-wave-wrap {
+		width: 100%;
+		max-width: 100%;
 		height: 38px;
 	}
 
 	.jp-transport {
-		padding: 8px 26px 18px;
+		width: 100%;
+		max-width: 100%;
+		padding: 8px clamp(12px, 5.5vw, 26px) 18px;
+		gap: 4px;
 	}
 
 	.jp-play-circle {
-		width: 64px;
-		height: 64px;
+		width: clamp(58px, 16vw, 64px);
+		height: clamp(58px, 16vw, 64px);
 	}
 
 	.jp-content-scroll {
-		padding: 8px 18px 22px;
-		overflow: visible;
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
+		padding: 10px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
+		overflow-x: clip;
+		overflow-y: visible;
 		gap: 18px;
+	}
+
+	.genre-tabs-container {
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
+	}
+
+	.genre-tabs {
+		max-width: 100%;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	.jp-pl-card {
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
+		padding: 8px 12px 8px 8px;
+		gap: 12px;
+	}
+
+	.jp-pl-thumb-wrap {
+		width: clamp(68px, 20vw, 82px);
+		height: 52px;
 	}
 
 	/* On mobile Home, keep the clean 4 curated cards prominent until "Все" is clicked */
@@ -1440,17 +1573,79 @@ button:focus-visible,
 		left: 0;
 		right: 0;
 		bottom: 0;
+		width: 100%;
+		max-width: 100%;
 		z-index: 60;
 		height: calc(64px + env(safe-area-inset-bottom, 0px));
-		border-radius: 24px 24px 0 0;
+		padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+		border-radius: 22px 22px 0 0;
+		overflow: hidden;
 	}
 
-	.timer-popup {
-		position: fixed;
-		left: 16px;
-		right: 16px;
-		bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+	.jp-nav-btn {
+		min-width: 0;
+		width: 100%;
+		padding: 0 2px;
+		font-size: clamp(10px, 2.8vw, 11px);
+		overflow: hidden;
+	}
+
+	.jp-nav-btn span {
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.timer-popup,
+	#eq-popup {
+		position: fixed !important;
+		left: 14px !important;
+		right: 14px !important;
+		width: auto !important;
+		max-width: calc(100vw - 28px) !important;
+		bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
 		z-index: 80;
+		max-height: calc(100dvh - 110px);
+		overflow-y: auto;
+	}
+
+	.eq-presets-grid {
+		grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)) !important;
+	}
+
+	.timer-options {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 6px;
+	}
+}
+
+@media (max-width: 390px) {
+	.jp-ctrl-btn {
+		width: 40px;
+		height: 40px;
+		font-size: 17px;
+	}
+
+	.jp-step-btn {
+		font-size: 18px;
+	}
+
+	.jp-catalog-head {
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.jp-catalog-right {
+		margin-left: auto;
+	}
+
+	.jp-card-meta-row {
+		gap: 8px;
+	}
+
+	.jp-live-label {
+		font-size: 10.5px;
+		padding: 5px 8px;
 	}
 }
 

@@ -4476,6 +4476,7 @@ function initPlayerSwipeClose() {
 	}
 
 	function handleStart(e) {
+		if (document.body.classList.contains('jp-theme')) return
 		if (!appWrapper.classList.contains('show-right-screen')) return
 		if (
 			e.target.closest('input[type="range"]') ||
@@ -4993,7 +4994,27 @@ setTimeout(hideAppSplashScreen, 3500)
 		})
 	}
 
-	function setView(view) {
+	const contentScroll = document.querySelector('.jp-content-scroll')
+
+	function scrollToTopSmooth() {
+		try {
+			window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
+		} catch {
+			window.scrollTo(0, 0)
+			if (document.documentElement) document.documentElement.scrollTop = 0
+			if (document.body) document.body.scrollTop = 0
+		}
+		if (contentScroll) {
+			try {
+				contentScroll.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
+			} catch {
+				contentScroll.scrollTop = 0
+			}
+		}
+	}
+
+	function setView(view, options = {}) {
+		const { collapseCatalog = false, scrollTop = true } = options
 		body.setAttribute('data-jp-view', view)
 		navBtns.forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-nav') === view))
 		if (settingsSection) {
@@ -5006,8 +5027,18 @@ setTimeout(hideAppSplashScreen, 3500)
 			loadStations('favorites')
 		} else if (view === 'search') {
 			if (catalogHeading) catalogHeading.textContent = 'Поиск станций'
-			if (searchInput) setTimeout(() => searchInput.focus(), 60)
+			if (searchInput) setTimeout(() => {
+				try {
+					searchInput.focus({ preventScroll: true })
+				} catch {
+					searchInput.focus()
+				}
+			}, 60)
 		} else if (view === 'home') {
+			if (collapseCatalog) {
+				body.classList.remove('jp-expanded-catalog')
+				if (showAllBtn) showAllBtn.textContent = 'Все'
+			}
 			if (catalogHeading) catalogHeading.textContent = 'Эфир'
 			const activeTab = document.querySelector('.tab-btn.active')
 			const currentG = activeTab ? activeTab.getAttribute('data-genre') : 'lofi'
@@ -5019,12 +5050,27 @@ setTimeout(hideAppSplashScreen, 3500)
 				syncHeaderAndDrawer(currentG)
 			}
 		}
+		if (scrollTop) {
+			requestAnimationFrame(() => scrollToTopSmooth())
+		}
+	}
+
+	if (headerTitle) {
+		headerTitle.addEventListener('click', e => {
+			e.preventDefault()
+			setView('home', { collapseCatalog: true, scrollTop: true })
+		})
 	}
 
 	navBtns.forEach(btn => {
 		btn.addEventListener('click', () => {
 			const view = btn.getAttribute('data-nav')
-			if (view) setView(view)
+			if (!view) return
+			if (view === 'home') {
+				setView('home', { collapseCatalog: true, scrollTop: true })
+			} else {
+				setView(view, { scrollTop: true })
+			}
 		})
 	})
 
@@ -5038,7 +5084,7 @@ setTimeout(hideAppSplashScreen, 3500)
 				}
 			} else if (catalogSection) {
 				catalogSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
-				if (searchInput) searchInput.focus()
+				if (searchInput) searchInput.focus({ preventScroll: true })
 			}
 		})
 	}
