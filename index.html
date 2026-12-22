@@ -38,7 +38,7 @@
 			rel="stylesheet"
 			href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
 		/>
-		<link rel="stylesheet" href="style.css?v=2.0.5" />
+		<link rel="stylesheet" href="style.css?v=2.0.6" />
 		<link rel="icon" href="assets/icons/favicon.svg?v=2" type="image/svg+xml" />
 		<link rel="icon" href="assets/icons/favicon-32.png?v=2" type="image/png" sizes="32x32" />
 		<link rel="icon" href="assets/icons/icon-192.png?v=2" type="image/png" sizes="192x192" />
@@ -62,7 +62,7 @@
 					<span class="splash-ring splash-ring-inner" aria-hidden="true"></span>
 					<div class="splash-mark">
 						<img
-							src="assets/theme/rainy_window_hero.jpg"
+							src="assets/theme/sunset_coast_poster.jpg"
 							alt="Lo-Fi Radio"
 							referrerpolicy="no-referrer"
 							class="splash-logo"
@@ -165,15 +165,21 @@
 					</button>
 				</header>
 
-				<!-- Hero Rainy Window Scene + Frosted Glass Card -->
+				<!-- Hero Sunset Coast Scene + Frosted Glass Card -->
 				<div class="jp-hero-stage" id="mood-banner">
-					<img
+					<video
 						id="jp-hero-img"
-						src="assets/theme/rainy_window_hero.jpg"
-						alt="Дождливое окно с видом на ночной город"
-						class="jp-hero-img"
-						referrerpolicy="no-referrer"
-					/>
+						class="jp-hero-img jp-hero-video"
+						src="assets/theme/sunset_coast_hero.mp4"
+						poster="assets/theme/sunset_coast_poster.jpg"
+						autoplay
+						loop
+						muted
+						playsinline
+						webkit-playsinline
+						preload="auto"
+						aria-hidden="true"
+					></video>
 					<div class="jp-hero-vignette" aria-hidden="true"></div>
 
 					<div class="jp-glass-card">
@@ -637,7 +643,7 @@
 				<i id="banner-play-icon" class="fa-solid fa-play"></i>
 			</button>
 			<div id="mini-player">
-				<img id="mini-logo" src="assets/theme/rainy_window_hero.jpg" alt="" />
+				<img id="mini-logo" src="assets/theme/sunset_coast_poster.jpg" alt="" />
 				<div id="mini-info-trigger">
 					<div id="mini-name"></div>
 					<div id="mini-genre"></div>
@@ -646,7 +652,7 @@
 				<button id="mini-play-btn" type="button" tabindex="-1"><i></i></button>
 				<button id="mini-next-btn" type="button" tabindex="-1"><i></i></button>
 			</div>
-			<img id="main-logo" src="assets/theme/rainy_window_hero.jpg" alt="" />
+			<img id="main-logo" src="assets/theme/sunset_coast_poster.jpg" alt="" />
 			<div id="main-name"></div>
 			<div id="genre-marquee-container"><p id="main-genre"></p></div>
 			<span id="broadcast-dot"></span>
@@ -655,6 +661,6 @@
 
 		<audio id="audio-element" crossorigin="anonymous"></audio>
 		<script defer src="cordova.js"></script>
-		<script defer src="script.js?v=2.0.5"></script>
+		<script defer src="script.js?v=2.0.6"></script>
 	</body>
 </html>

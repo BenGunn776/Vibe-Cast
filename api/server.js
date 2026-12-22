@@ -1200,7 +1200,7 @@ app.get(['/api/proxy-image', '/proxy-image'], async (req, res) => {
 const staticAssetHeaders = (res, filePath) => {
 	if (/\.(html|js|css)$/i.test(filePath)) {
 		res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate')
-	} else if (/\.(png|jpg|jpeg|webp|svg|ico|woff2?)$/i.test(filePath)) {
+	} else if (/\.(png|jpg|jpeg|webp|svg|ico|woff2?|mp4|webm)$/i.test(filePath)) {
 		res.setHeader('Cache-Control', 'public, max-age=604800, immutable')
 	} else {
 		res.setHeader('Cache-Control', 'public, max-age=86400')
@@ -1241,7 +1241,9 @@ app.get('*', (req, res) => {
 		req.path.endsWith('.ico') ||
 		req.path.endsWith('.json') ||
 		req.path.endsWith('.woff') ||
-		req.path.endsWith('.woff2')
+		req.path.endsWith('.woff2') ||
+		req.path.endsWith('.mp4') ||
+		req.path.endsWith('.webm')
 	) {
 		return res.status(404).send('Not found')
 	}
