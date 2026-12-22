@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="100%" height="100%">
-  <rect width="400" height="400" fill="#ffffff"/>
-  <circle cx="200" cy="175" r="78" fill="#db2777"/>
-  <circle cx="200" cy="175" r="34" fill="#ffffff"/>
-  <circle cx="248" cy="96" r="16" fill="#db2777"/>
-  <text x="200" y="314" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="40" font-weight="900" fill="#db2777" letter-spacing="2">radiónica</text>
-  <text x="200" y="346" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="16" font-weight="700" fill="#64748b" letter-spacing="4">99.1 FM BOGOTÁ • RTVC</text>
-</svg>

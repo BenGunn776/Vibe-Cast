@@ -301,37 +301,33 @@ async function fetchFromUpstreamRadio(subPath, queryString) {
 // Pre-warm all genres in background so user clicks are instant cache-hits
 async function preWarmRadioCache() {
 	const warmEndpoints = [
-		'json/stations/bytag/pop?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/dance?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/rock?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/techno?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/house?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/deep%20house?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/trance?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/psytrance?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/dnb?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/drum%20and%20bass?limit=60&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/jungle?limit=60&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/liquid%20dnb?limit=60&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/neurofunk?limit=60&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/phonk?limit=100&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/synthwave?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/lofi?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/ambient?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/chillout?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/jazz?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/blues?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/classical?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/80s?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/rap?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/rnb?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/metal?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/indie?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/reggae?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/latin?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/country?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bycountrycodeexact/RU?limit=120&order=clickcount&reverse=true&https=true&hidebroken=true',
-		'json/stations/bytag/russian?limit=60&order=clickcount&reverse=true&https=true&hidebroken=true',
+		// Lo-Fi Radio: Lo-Fi Hip Hop, Chillhop
+		'json/stations/bytag/lo-fi%20hip%20hop?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/lofi?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/chillhop?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/lo-fi?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		// Chill Radio: Chillout, Lounge
+		'json/stations/bytag/chillout?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/lounge?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/chill?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		// Ambient Radio: Ambient, Drone
+		'json/stations/bytag/ambient?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/drone?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/dark%20ambient?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/space%20ambient?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		// Deep Radio: Deep House, Organic House
+		'json/stations/bytag/deep%20house?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/organic%20house?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/deephouse?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		// Night Radio: Future Garage, Downtempo
+		'json/stations/bytag/future%20garage?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/downtempo?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/chillstep?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		// Jazz Radio: Smooth Jazz, Jazzhop
+		'json/stations/bytag/smooth%20jazz?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/jazzhop?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/nu%20jazz?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
+		'json/stations/bytag/jazz?limit=80&order=clickcount&reverse=true&https=true&hidebroken=true',
 	]
 
 	for (const ep of warmEndpoints) {

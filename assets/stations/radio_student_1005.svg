@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="100%" height="100%">
-  <rect width="400" height="400" fill="#ffffff"/>
-  <rect x="0" y="0" width="400" height="72" fill="#dc2626"/>
-  <text x="200" y="50" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="34" font-weight="900" fill="#ffffff" letter-spacing="4">100.5 FM</text>
-  <text x="200" y="195" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="56" font-weight="900" fill="#09090b" letter-spacing="-1">RAD100.5</text>
-  <text x="200" y="262" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="56" font-weight="900" fill="#dc2626" letter-spacing="2">TUDENT</text>
-  <rect x="0" y="338" width="400" height="62" fill="#09090b"/>
-  <text x="200" y="378" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="22" font-weight="800" fill="#ffffff" letter-spacing="5">ZAGREB</text>
-</svg>
