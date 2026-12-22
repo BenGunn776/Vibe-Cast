@@ -3728,10 +3728,8 @@ function resolveStationIcon(station, fallbackCover, genreTag = '') {
 	if (nameLower.trim() === 'ara fm' && !failedLogoUrls.has('assets/stations/ara_fm.png')) {
 		return 'assets/stations/ara_fm.png'
 	}
-	}
 	if (nameLower.trim() === 'звезда' && !failedLogoUrls.has('assets/stations/radio_zvezda.png')) {
 		return 'assets/stations/radio_zvezda.png'
-	}
 	}
 	if (nameLower.trim() === 'future garage' && !failedLogoUrls.has('assets/stations/radcap_future_garage.png')) {
 		return 'assets/stations/radcap_future_garage.png'
@@ -3774,12 +3772,6 @@ function resolveStationIcon(station, fallbackCover, genreTag = '') {
 		!failedLogoUrls.has('assets/stations/romantic_radio.png')
 	) {
 		return 'assets/stations/romantic_radio.png'
-	}
-	if (
-		['ibiza - deep house', 'ibiza deep house', 'ibiza radios - deep house'].includes(
-			nameNormalized.trim(),
-		) &&
-	) {
 	}
 	if (
 		nameNormalized.trim() === 'rock ballads' &&
@@ -3862,15 +3854,6 @@ function resolveStationIcon(station, fallbackCover, genreTag = '') {
 		return 'assets/stations/chill_radio.png'
 	}
 	if (
-		(nameNormalized.trim() === 'radio deep' ||
-			homeLower.includes('radiodeep.ro')) &&
-	) {
-	}
-	if (
-		(nameNormalized.trim() === 'deep one' || homeLower.includes('deep1.ru')) &&
-	) {
-	}
-	if (
 		(['sub fm', 'subfm', 'sub.fm'].includes(nameNormalized.trim()) ||
 			homeLower.includes('sub.fm')) &&
 		!failedLogoUrls.has('assets/stations/subfm.png')
@@ -3938,10 +3921,6 @@ function resolveStationIcon(station, fallbackCover, genreTag = '') {
 		return 'assets/stations/can_radyo.png'
 	}
 	if (
-		nameNormalized.trim() === 'jazz lounge' &&
-	) {
-	}
-	if (
 		(['majorfm', 'major fm'].includes(nameNormalized.trim()) ||
 			homeLower.includes('zeno.fm/radio/major-fm')) &&
 		!failedLogoUrls.has('assets/stations/major_fm.png')
@@ -3980,10 +3959,6 @@ function resolveStationIcon(station, fallbackCover, genreTag = '') {
 		!failedLogoUrls.has('assets/stations/enigma_radio.jpg')
 	) {
 		return 'assets/stations/enigma_radio.jpg'
-	}
-	if (
-		nameNormalized.trim() === 'wrep' &&
-	) {
 	}
 	if (
 		nameNormalized.trim() === 'dire straits' &&
@@ -4032,10 +4007,6 @@ function resolveStationIcon(station, fallbackCover, genreTag = '') {
 		!failedLogoUrls.has('assets/stations/sergey_trofimov.jpg')
 	) {
 		return 'assets/stations/sergey_trofimov.jpg'
-	}
-	if (
-		nameNormalized.trim() === 'deutschrap' &&
-	) {
 	}
 	if (
 		(nameNormalized.trim() === 'm80 radio – ballads' ||
@@ -4103,21 +4074,6 @@ function resolveStationIcon(station, fallbackCover, genreTag = '') {
 		return 'assets/stations/visionair_radio.png'
 	}
 	if (
-		(nameNormalized.trim() === 'metalcore' ||
-			homeLower.includes('laut.fm/metalcore')) &&
-	) {
-	}
-	if (
-		(nameNormalized.trim() === 'metal heart' ||
-			homeLower.includes('metalheartradio.com')) &&
-	) {
-	}
-	if (
-		(nameNormalized.trim() === 'metal heads' ||
-			homeLower.includes('metalheads.com.br')) &&
-	) {
-	}
-	if (
 		(nameNormalized.trim() === 'stone radio' ||
 			homeLower.includes('stoneradio.gr')) &&
 		!failedLogoUrls.has('assets/stations/stone_radio.png')
@@ -4151,14 +4107,6 @@ function resolveStationIcon(station, fallbackCover, genreTag = '') {
 		return 'assets/stations/nfrs_radio.jpg'
 	}
 	if (
-		nameNormalized.trim() === 'go country' &&
-	) {
-	}
-	if (
-		nameNormalized.trim() === 'absolute country' &&
-	) {
-	}
-	if (
 		(nameNormalized.trim() === 'lokum fm' ||
 			homeLower.includes('lokumfm.com')) &&
 		!failedLogoUrls.has('assets/stations/lokum_fm.jpg')
@@ -4172,11 +4120,6 @@ function resolveStationIcon(station, fallbackCover, genreTag = '') {
 		!failedLogoUrls.has('assets/stations/catradio.png')
 	) {
 		return 'assets/stations/catradio.png'
-	}
-	if (
-		(nameNormalized.trim() === 'country radio' ||
-			homeLower.includes('countryradio.cz')) &&
-	) {
 	}
 	if (
 		(nameNormalized.trim() === '104 fm' ||
@@ -4255,11 +4198,6 @@ function resolveStationIcon(station, fallbackCover, genreTag = '') {
 		return 'assets/stations/motoradio.png'
 	}
 	if (
-		(nameNormalized.trim() === 'country station' ||
-			homeLower.includes('country-station.com')) &&
-	) {
-	}
-	if (
 		(nameNormalized.trim() === 'howdy fm' ||
 			homeLower.includes('howdyfm.com')) &&
 		!failedLogoUrls.has('assets/stations/howdy_fm.png')
@@ -4310,11 +4248,6 @@ function resolveStationIcon(station, fallbackCover, genreTag = '') {
 		!failedLogoUrls.has('assets/stations/russkiy_hit.png')
 	) {
 		return 'assets/stations/russkiy_hit.png'
-	}
-	if (
-		(nameNormalized.trim() === 'deep fm' ||
-			homeLower.includes('deep-fm.ru')) &&
-	) {
 	}
 	if (
 		(nameNormalized.trim() === 'ta radio' ||
