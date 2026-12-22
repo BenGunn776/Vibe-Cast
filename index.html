@@ -38,25 +38,51 @@
 			rel="stylesheet"
 			href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
 		/>
-		<link rel="stylesheet" href="style.css?v=2.0.1" />
+		<link rel="stylesheet" href="style.css?v=2.0.2" />
 		<link rel="icon" href="assets/icons/icon.png" type="image/png" />
 		<link rel="manifest" href="manifest.json" />
 	</head>
 	<body class="dark-mode jp-theme">
 		<!-- Splash screen -->
-		<div id="app-loader" class="app-splash-screen">
-			<div class="splash-content">
-				<div class="splash-mark">
-					<img
-						src="assets/theme/rainy_window_hero.jpg"
-						alt="Lo-Fi Radio"
-						referrerpolicy="no-referrer"
-						class="splash-logo"
-					/>
+		<div id="app-loader" class="app-splash-screen" role="status" aria-live="polite">
+			<div class="splash-ambient" aria-hidden="true">
+				<span class="splash-orb splash-orb-1"></span>
+				<span class="splash-orb splash-orb-2"></span>
+				<span class="splash-orb splash-orb-3"></span>
+				<div class="splash-rain">
+					<span></span><span></span><span></span><span></span><span></span><span></span>
 				</div>
-				<div class="splash-title">Lo-Fi Radio</div>
-				<p class="splash-subtitle">Настраиваем волну...</p>
-				<div class="splash-spinner"></div>
+			</div>
+			<div class="splash-content">
+				<div class="splash-stage">
+					<span class="splash-ring splash-ring-outer" aria-hidden="true"></span>
+					<span class="splash-ring splash-ring-inner" aria-hidden="true"></span>
+					<div class="splash-mark">
+						<img
+							src="assets/theme/rainy_window_hero.jpg"
+							alt="Lo-Fi Radio"
+							referrerpolicy="no-referrer"
+							class="splash-logo"
+						/>
+						<span class="splash-mark-sheen" aria-hidden="true"></span>
+					</div>
+				</div>
+				<div class="splash-brand-wrap">
+					<div class="splash-title">Lo-Fi Radio</div>
+					<p id="splash-subtitle" class="splash-subtitle">Настраиваем волну...</p>
+				</div>
+				<div class="splash-eq-bars" aria-hidden="true">
+					<span></span>
+					<span></span>
+					<span></span>
+					<span></span>
+					<span></span>
+					<span></span>
+					<span></span>
+				</div>
+				<div class="splash-progress-track" aria-hidden="true">
+					<div id="splash-progress-fill" class="splash-progress-fill"></div>
+				</div>
 			</div>
 		</div>
 
@@ -244,22 +270,88 @@
 				</div>
 
 				<!-- Sleep timer & Equalizer popups (triggered from Settings / Drawer) -->
-				<div id="timer-popup" class="timer-popup hidden">
+				<div id="timer-popup" class="timer-popup hidden" role="dialog" aria-label="Таймер сна">
 					<div class="timer-popup-header">
-						<h3>Таймер сна</h3>
-						<button id="close-timer-popup" class="icon-btn" aria-label="Закрыть таймер">
+						<div>
+							<h3>Таймер сна</h3>
+							<span id="timer-end-time" class="timer-end-time hidden"></span>
+						</div>
+						<button id="close-timer-popup" class="icon-btn timer-close-btn" aria-label="Закрыть таймер">
 							<i class="fa-solid fa-xmark"></i>
 						</button>
 					</div>
-					<div class="timer-options">
-						<button class="timer-opt-btn" data-time="0">Выкл</button>
-						<button class="timer-opt-btn" data-time="15">15 мин</button>
-						<button class="timer-opt-btn" data-time="30">30 мин</button>
-						<button class="timer-opt-btn" data-time="45">45 мин</button>
-						<button class="timer-opt-btn" data-time="60">60 мин</button>
+
+					<div class="timer-progress-wrap hidden" id="timer-progress-wrap">
+						<div id="timer-progress-bar" class="timer-progress-bar"></div>
 					</div>
+
 					<div id="timer-status-text" class="timer-status-text">
 						Таймер не активен
+					</div>
+
+					<div class="timer-active-actions hidden" id="timer-active-actions">
+						<button type="button" class="timer-mini-btn" id="timer-add-5">+5 мин</button>
+						<button type="button" class="timer-mini-btn" id="timer-add-15">+15 мин</button>
+						<button type="button" class="timer-mini-btn timer-mini-danger" id="timer-cancel-btn">Выключить</button>
+					</div>
+
+					<div class="timer-section-label">Быстрый выбор</div>
+					<div class="timer-options timer-options-grid">
+						<button type="button" class="timer-opt-btn" data-time="0">Выкл</button>
+						<button type="button" class="timer-opt-btn" data-time="5">5 мин</button>
+						<button type="button" class="timer-opt-btn" data-time="10">10 мин</button>
+						<button type="button" class="timer-opt-btn" data-time="15">15 мин</button>
+						<button type="button" class="timer-opt-btn" data-time="30">30 мин</button>
+						<button type="button" class="timer-opt-btn" data-time="45">45 мин</button>
+						<button type="button" class="timer-opt-btn" data-time="60">60 мин</button>
+						<button type="button" class="timer-opt-btn" data-time="90">90 мин</button>
+						<button type="button" class="timer-opt-btn" data-time="120">2 ч</button>
+					</div>
+
+					<div class="timer-custom-block">
+						<div class="timer-custom-top">
+							<span class="timer-section-label">Своё время</span>
+							<span id="timer-custom-readout" class="timer-custom-readout">25 мин</span>
+						</div>
+						<div class="timer-custom-controls">
+							<button type="button" class="timer-step-btn" id="timer-minus-btn" aria-label="Уменьшить на 5 минут">−5</button>
+							<input
+								type="range"
+								id="timer-custom-slider"
+								class="timer-custom-slider"
+								min="1"
+								max="180"
+								step="1"
+								value="25"
+								aria-label="Своё время в минутах"
+							/>
+							<button type="button" class="timer-step-btn" id="timer-plus-btn" aria-label="Увеличить на 5 минут">+5</button>
+						</div>
+						<div class="timer-custom-input-row">
+							<label class="timer-num-label" for="timer-custom-input">Минут:</label>
+							<input
+								type="number"
+								id="timer-custom-input"
+								class="timer-custom-input"
+								min="1"
+								max="240"
+								value="25"
+								inputmode="numeric"
+							/>
+							<button type="button" id="timer-apply-custom" class="jp-soft-btn timer-apply-btn">
+								Запустить
+							</button>
+						</div>
+					</div>
+
+					<div class="timer-fade-block">
+						<span class="timer-section-label">Плавное затухание</span>
+						<div class="timer-fade-options" id="timer-fade-options">
+							<button type="button" class="timer-fade-btn" data-fade="0">Нет</button>
+							<button type="button" class="timer-fade-btn" data-fade="10">10 с</button>
+							<button type="button" class="timer-fade-btn selected" data-fade="30">30 с</button>
+							<button type="button" class="timer-fade-btn" data-fade="60">60 с</button>
+						</div>
 					</div>
 				</div>
 			</section>
@@ -560,6 +652,6 @@
 
 		<audio id="audio-element" crossorigin="anonymous"></audio>
 		<script defer src="cordova.js"></script>
-		<script defer src="script.js?v=2.0.1"></script>
+		<script defer src="script.js?v=2.0.2"></script>
 	</body>
 </html>

@@ -256,9 +256,32 @@ let currentEqPreset = 'Flat'
 const eqPresets = {
 	Flat: [0, 0, 0, 0, 0],
 	'Bass+': [6, 4, 0, -1, -2],
-	Techno: [5, 3, -1, 3, 4],
+	'Deep Bass': [8, 5, -1, -2, -1],
+	'Lo-Fi': [4, 2, -1, -3, -5],
+	Vinyl: [3, 2, 1, -2, -4],
+	Night: [3, 1, -1, -2, -3],
+	Chill: [3, 2, 0, 1, 2],
+	Jazz: [3, 1, 0, 2, 3],
+	Ambient: [2, 0, -1, 2, 4],
 	Vocal: [-3, -1, 4, 3, 1],
+	Techno: [5, 3, -1, 3, 4],
 	Clear: [1, 2, 1, 3, 5],
+}
+
+const eqPresetDescriptions = {
+	Flat: 'Сбалансированный звук',
+	'Bass+': 'Усиленные низкие частоты',
+	'Deep Bass': 'Глубокий саб-бас',
+	'Lo-Fi': 'Тёплое винтажное звучание',
+	Vinyl: 'Мягкий аналоговый характер',
+	Night: 'Тихий и комфортный на ночь',
+	Chill: 'Мягкая и воздушная подача',
+	Jazz: 'Объёмные инструменты',
+	Ambient: 'Широкая атмосфера',
+	Vocal: 'Чёткий голос и середина',
+	Techno: 'Клубный драйв и ритм',
+	Clear: 'Чистые высокие частоты',
+	Custom: 'Пользовательская настройка',
 }
 
 let lastFrameTime = 0
@@ -3876,23 +3899,73 @@ function initKeyboardControls() {
 	})
 }
 
-function setSleepTimer(minutes) {
+let sleepTotalDurationSec = 0
+let sleepFadeSeconds = (() => {
+	try {
+		const saved = parseInt(localStorage.getItem('radio_sleep_fade_sec'), 10)
+		return [0, 10, 30, 60].includes(saved) ? saved : 30
+	} catch {
+		return 30
+	}
+})()
+
+const timerEndTimeEl = document.getElementById('timer-end-time')
+const timerProgressWrap = document.getElementById('timer-progress-wrap')
+const timerProgressBar = document.getElementById('timer-progress-bar')
+const timerActiveActions = document.getElementById('timer-active-actions')
+const timerAdd5Btn = document.getElementById('timer-add-5')
+const timerAdd15Btn = document.getElementById('timer-add-15')
+const timerCancelBtn = document.getElementById('timer-cancel-btn')
+const timerCustomSlider = document.getElementById('timer-custom-slider')
+const timerCustomInput = document.getElementById('timer-custom-input')
+const timerCustomReadout = document.getElementById('timer-custom-readout')
+const timerMinusBtn = document.getElementById('timer-minus-btn')
+const timerPlusBtn = document.getElementById('timer-plus-btn')
+const timerApplyCustomBtn = document.getElementById('timer-apply-custom')
+const timerFadeButtons = document.querySelectorAll('.timer-fade-btn')
+
+function formatSleepMinutes(mins) {
+	if (mins >= 60) {
+		const h = Math.floor(mins / 60)
+		const m = mins % 60
+		return m > 0 ? `${h} ч ${m} мин` : `${h} ч`
+	}
+	return `${mins} мин`
+}
+
+function syncTimerCustomControls(mins) {
+	const clamped = Math.max(1, Math.min(240, Math.round(Number(mins) || 25)))
+	if (timerCustomSlider) timerCustomSlider.value = String(Math.min(180, clamped))
+	if (timerCustomInput) timerCustomInput.value = String(clamped)
+	if (timerCustomReadout) timerCustomReadout.textContent = formatSleepMinutes(clamped)
+}
+
+function syncTimerPresetHighlight(activeMinutes) {
+	timerOptionButtons.forEach(btn => {
+		const btnMin = parseInt(btn.getAttribute('data-time'), 10)
+		btn.classList.toggle('selected', activeMinutes > 0 && btnMin === activeMinutes)
+	})
+}
+
+function syncTimerFadeButtons() {
+	timerFadeButtons.forEach(btn => {
+		const sec = parseInt(btn.getAttribute('data-fade'), 10)
+		btn.classList.toggle('selected', sec === sleepFadeSeconds)
+	})
+}
+
+function setSleepFadeSeconds(sec) {
+	sleepFadeSeconds = [0, 10, 30, 60].includes(sec) ? sec : 30
+	try {
+		localStorage.setItem('radio_sleep_fade_sec', String(sleepFadeSeconds))
+	} catch {}
+	syncTimerFadeButtons()
+}
+
+function startSleepTimerCountdown() {
 	if (sleepTimerInterval) clearInterval(sleepTimerInterval)
 	if (sleepTimerTimeout) clearTimeout(sleepTimerTimeout)
 
-	if (minutes === 0) {
-		sleepTimeRemaining = 0
-		timerBadge.classList.add('hidden')
-		mainTimerBtn.classList.remove('active-timer')
-		timerStatusText.innerText = 'Таймер не активен'
-		audio.volume = userTargetVolume
-		return
-	}
-
-	sleepTimeRemaining = minutes * 60
-	timerBadge.classList.remove('hidden')
-	timerBadge.innerText = minutes
-	mainTimerBtn.classList.add('active-timer')
 	updateTimerStatusText()
 
 	sleepTimerInterval = setInterval(() => {
@@ -3902,10 +3975,10 @@ function setSleepTimer(minutes) {
 			return
 		}
 		const minsLeft = Math.ceil(sleepTimeRemaining / 60)
-		timerBadge.innerText = minsLeft
+		if (timerBadge) timerBadge.innerText = `${minsLeft}м`
 		updateTimerStatusText()
-		if (sleepTimeRemaining <= 10 && sleepTimeRemaining > 0) {
-			const fadeFactor = sleepTimeRemaining / 10
+		if (sleepFadeSeconds > 0 && sleepTimeRemaining <= sleepFadeSeconds && sleepTimeRemaining > 0) {
+			const fadeFactor = Math.max(0.02, sleepTimeRemaining / sleepFadeSeconds)
 			audio.volume = userTargetVolume * fadeFactor
 		}
 	}, 1000)
@@ -3913,15 +3986,161 @@ function setSleepTimer(minutes) {
 	sleepTimerTimeout = setTimeout(() => {
 		stopAudio()
 		setSleepTimer(0)
-		timerStatusText.innerText = 'Станция выключена таймером'
+		if (timerStatusText) timerStatusText.innerText = 'Станция выключена таймером'
 	}, sleepTimeRemaining * 1000)
 }
 
+function setSleepTimer(minutes) {
+	if (sleepTimerInterval) clearInterval(sleepTimerInterval)
+	if (sleepTimerTimeout) clearTimeout(sleepTimerTimeout)
+
+	const safeMins = Math.max(0, Math.min(240, Math.round(Number(minutes) || 0)))
+
+	if (safeMins === 0) {
+		sleepTimeRemaining = 0
+		sleepTotalDurationSec = 0
+		if (timerBadge) timerBadge.classList.add('hidden')
+		if (mainTimerBtn) mainTimerBtn.classList.remove('active-timer')
+		if (timerStatusText) timerStatusText.innerText = 'Таймер не активен'
+		if (timerEndTimeEl) timerEndTimeEl.classList.add('hidden')
+		if (timerProgressWrap) timerProgressWrap.classList.add('hidden')
+		if (timerActiveActions) timerActiveActions.classList.add('hidden')
+		syncTimerPresetHighlight(0)
+		audio.volume = userTargetVolume
+		return
+	}
+
+	sleepTimeRemaining = safeMins * 60
+	sleepTotalDurationSec = sleepTimeRemaining
+	audio.volume = userTargetVolume
+	if (timerBadge) {
+		timerBadge.classList.remove('hidden')
+		timerBadge.innerText = `${safeMins}м`
+	}
+	if (mainTimerBtn) mainTimerBtn.classList.add('active-timer')
+	if (timerProgressWrap) timerProgressWrap.classList.remove('hidden')
+	if (timerActiveActions) timerActiveActions.classList.remove('hidden')
+	syncTimerPresetHighlight(safeMins)
+	syncTimerCustomControls(safeMins)
+	startSleepTimerCountdown()
+}
+
+function extendSleepTimer(extraMinutes) {
+	if (sleepTimeRemaining <= 0) {
+		setSleepTimer(extraMinutes)
+		return
+	}
+	sleepTimeRemaining = Math.min(240 * 60, sleepTimeRemaining + extraMinutes * 60)
+	sleepTotalDurationSec = Math.max(sleepTotalDurationSec, sleepTimeRemaining)
+	audio.volume = userTargetVolume
+	const minsLeft = Math.ceil(sleepTimeRemaining / 60)
+	if (timerBadge) {
+		timerBadge.classList.remove('hidden')
+		timerBadge.innerText = `${minsLeft}м`
+	}
+	syncTimerPresetHighlight(0)
+	startSleepTimerCountdown()
+}
+
 function updateTimerStatusText() {
+	if (!timerStatusText) return
 	const mins = Math.floor(sleepTimeRemaining / 60)
 	const secs = sleepTimeRemaining % 60
-	timerStatusText.innerText = `Осталось времени: ${mins}:${secs < 10 ? '0' + secs : secs}`
+	timerStatusText.innerText = `Осталось: ${mins}:${secs < 10 ? '0' + secs : secs}`
+
+	if (timerEndTimeEl && sleepTimeRemaining > 0) {
+		const end = new Date(Date.now() + sleepTimeRemaining * 1000)
+		const hh = String(end.getHours()).padStart(2, '0')
+		const mm = String(end.getMinutes()).padStart(2, '0')
+		timerEndTimeEl.textContent = `Выключение в ${hh}:${mm}`
+		timerEndTimeEl.classList.remove('hidden')
+	}
+	if (timerProgressBar && sleepTotalDurationSec > 0) {
+		const pct = Math.max(0, Math.min(100, (sleepTimeRemaining / sleepTotalDurationSec) * 100))
+		timerProgressBar.style.width = `${pct}%`
+	}
 }
+
+syncTimerFadeButtons()
+syncTimerCustomControls(25)
+
+if (timerAdd5Btn) {
+	timerAdd5Btn.addEventListener('click', e => {
+		e.stopPropagation()
+		extendSleepTimer(5)
+		animatePress(timerAdd5Btn)
+	})
+}
+
+if (timerAdd15Btn) {
+	timerAdd15Btn.addEventListener('click', e => {
+		e.stopPropagation()
+		extendSleepTimer(15)
+		animatePress(timerAdd15Btn)
+	})
+}
+
+if (timerCancelBtn) {
+	timerCancelBtn.addEventListener('click', e => {
+		e.stopPropagation()
+		setSleepTimer(0)
+		animatePress(timerCancelBtn)
+	})
+}
+
+if (timerCustomSlider) {
+	timerCustomSlider.addEventListener('input', () => {
+		syncTimerCustomControls(timerCustomSlider.value)
+	})
+}
+
+if (timerCustomInput) {
+	timerCustomInput.addEventListener('input', () => {
+		const val = parseInt(timerCustomInput.value, 10)
+		if (!Number.isNaN(val) && val >= 1 && val <= 240) {
+			if (timerCustomSlider) timerCustomSlider.value = String(Math.min(180, val))
+			if (timerCustomReadout) timerCustomReadout.textContent = formatSleepMinutes(val)
+		}
+	})
+}
+
+if (timerMinusBtn) {
+	timerMinusBtn.addEventListener('click', e => {
+		e.stopPropagation()
+		const cur = parseInt((timerCustomInput && timerCustomInput.value) || '25', 10) || 25
+		syncTimerCustomControls(Math.max(1, cur - 5))
+		animatePress(timerMinusBtn)
+	})
+}
+
+if (timerPlusBtn) {
+	timerPlusBtn.addEventListener('click', e => {
+		e.stopPropagation()
+		const cur = parseInt((timerCustomInput && timerCustomInput.value) || '25', 10) || 25
+		syncTimerCustomControls(Math.min(240, cur + 5))
+		animatePress(timerPlusBtn)
+	})
+}
+
+if (timerApplyCustomBtn) {
+	timerApplyCustomBtn.addEventListener('click', e => {
+		e.stopPropagation()
+		const mins = parseInt((timerCustomInput && timerCustomInput.value) || (timerCustomSlider && timerCustomSlider.value) || '25', 10)
+		if (!Number.isNaN(mins) && mins >= 1) {
+			setSleepTimer(mins)
+			animatePress(timerApplyCustomBtn)
+		}
+	})
+}
+
+timerFadeButtons.forEach(btn => {
+	btn.addEventListener('click', e => {
+		e.stopPropagation()
+		const sec = parseInt(btn.getAttribute('data-fade'), 10)
+		setSleepFadeSeconds(sec)
+		animatePress(btn)
+	})
+})
 
 mainTimerBtn.addEventListener('click', e => {
 	e.stopPropagation()
@@ -3941,7 +4160,8 @@ document.addEventListener('click', e => {
 	if (
 		!timerPopup.classList.contains('hidden') &&
 		!timerPopup.contains(e.target) &&
-		e.target !== mainTimerBtn
+		e.target !== mainTimerBtn &&
+		!e.target.closest('#jp-drawer-timer')
 	) {
 		timerPopup.classList.add('hidden')
 	}
@@ -3950,7 +4170,8 @@ document.addEventListener('click', e => {
 		eqPopup &&
 		!eqPopup.classList.contains('hidden') &&
 		!eqPopup.contains(e.target) &&
-		e.target !== mainEqBtn
+		e.target !== mainEqBtn &&
+		!e.target.closest('#jp-drawer-eq')
 	) {
 		eqPopup.classList.add('hidden')
 	}
@@ -3961,10 +4182,7 @@ timerOptionButtons.forEach(btn => {
 		e.stopPropagation()
 		const minutes = parseInt(btn.getAttribute('data-time'), 10)
 		setSleepTimer(minutes)
-		timerOptionButtons.forEach(b => b.classList.remove('selected'))
-		if (minutes > 0) btn.classList.add('selected')
 		animatePress(btn)
-		setTimeout(() => timerPopup.classList.add('hidden'), 300)
 	})
 })
 
@@ -3972,39 +4190,46 @@ function createAndInjectEqPopup() {
 	if (document.getElementById('eq-popup')) return
 	const eqPopupDiv = document.createElement('div')
 	eqPopupDiv.id = 'eq-popup'
-	eqPopupDiv.className = 'timer-popup hidden'
-	eqPopupDiv.style.bottom = '92px'
-	eqPopupDiv.style.left = '20px'
-	eqPopupDiv.style.right = '20px'
-	eqPopupDiv.style.width = 'calc(100% - 40px)'
+	eqPopupDiv.className = 'timer-popup eq-popup hidden'
+	eqPopupDiv.setAttribute('role', 'dialog')
+	eqPopupDiv.setAttribute('aria-label', 'Эквалайзер')
 
 	let presetButtonsHtml = ''
 	Object.keys(eqPresets).forEach(presetName => {
-		presetButtonsHtml += `<button class="timer-opt-btn eq-preset-btn ${presetName === currentEqPreset ? 'selected' : ''}" data-preset="${presetName}">${presetName}</button>`
+		presetButtonsHtml += `<button type="button" class="timer-opt-btn eq-preset-btn ${presetName === currentEqPreset ? 'selected' : ''}" data-preset="${presetName}">${presetName}</button>`
 	})
 
 	let slidersHtml = ''
 	eqFrequencies.forEach((freq, idx) => {
 		const label = freq >= 1000 ? `${freq / 1000}kHz` : `${freq}Hz`
 		slidersHtml += `
-      <div class="eq-slider-container" style="display: flex; flex-direction: column; align-items: center; flex: 1; gap: 6px;">
-        <span style="font-size: 10px; opacity: 0.6; font-family: monospace;">${label}</span>
-        <input type="range" class="eq-band-slider" data-index="${idx}" min="-10" max="10" step="1" value="0" 
-          style="writing-mode: vertical-lr; direction: rtl; width: 12px; height: 90px; -webkit-appearance: slider-vertical; background: rgba(255,255,255,0.2); cursor: pointer;">
-        <span class="eq-val-label" data-index="${idx}" style="font-size: 10px; color: #f7a1b8; font-family: monospace;">0dB</span>
+      <div class="eq-slider-container">
+        <span class="eq-freq-label">${label}</span>
+        <input type="range" class="eq-band-slider" data-index="${idx}" min="-10" max="10" step="1" value="0" aria-label="${label}">
+        <span class="eq-val-label" data-index="${idx}">0dB</span>
       </div>
     `
 	})
 
+	const presetDesc = eqPresetDescriptions[currentEqPreset] || ''
 	eqPopupDiv.innerHTML = `
-    <div class="timer-popup-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-      <span id="eq-status-text" style="font-weight: 600; font-size: 14px;">Эквалайзер: ${currentEqPreset}</span>
-      <button id="close-eq-popup" style="background: none; border: none; color: inherit; cursor: pointer; padding: 4px; font-size: 14px;"><i class="fa-solid fa-xmark"></i></button>
+    <div class="timer-popup-header">
+      <div>
+        <h3 id="eq-status-text">Эквалайзер: ${currentEqPreset}</h3>
+        <span id="eq-preset-desc" class="eq-subtitle">${presetDesc}</span>
+      </div>
+      <div class="timer-header-actions">
+        <button type="button" id="reset-eq-btn" class="eq-reset-btn">Сброс</button>
+        <button type="button" id="close-eq-popup" class="icon-btn timer-close-btn" aria-label="Закрыть эквалайзер">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
     </div>
-    <div class="eq-presets-grid" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 16px;">
+    <div class="timer-section-label">Пресеты звучания (${Object.keys(eqPresets).length})</div>
+    <div class="eq-presets-grid">
       ${presetButtonsHtml}
     </div>
-    <div class="eq-sliders-wrapper" style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.2); padding: 12px 6px; border-radius: 8px; gap: 4px;">
+    <div class="eq-sliders-wrapper">
       ${slidersHtml}
     </div>
   `
@@ -4016,6 +4241,15 @@ function createAndInjectEqPopup() {
 		eqPopupDiv.classList.add('hidden')
 		animatePress(e.currentTarget)
 	})
+
+	const resetEqBtn = document.getElementById('reset-eq-btn')
+	if (resetEqBtn) {
+		resetEqBtn.addEventListener('click', e => {
+			e.stopPropagation()
+			setEqPreset('Flat')
+			animatePress(resetEqBtn)
+		})
+	}
 
 	eqPopupDiv.querySelectorAll('.eq-preset-btn').forEach(btn => {
 		btn.addEventListener('click', e => {
@@ -4033,7 +4267,10 @@ function createAndInjectEqPopup() {
 			const labels = eqPopupDiv.querySelectorAll('.eq-val-label')
 			if (labels[idx]) labels[idx].innerText = `${val > 0 ? '+' : ''}${val}dB`
 			currentEqPreset = 'Custom'
-			document.getElementById('eq-status-text').innerText = `Эквалайзер: Custom`
+			const statusEl = document.getElementById('eq-status-text')
+			if (statusEl) statusEl.innerText = 'Эквалайзер: Custom'
+			const descEl = document.getElementById('eq-preset-desc')
+			if (descEl) descEl.innerText = eqPresetDescriptions.Custom
 			eqPopupDiv
 				.querySelectorAll('.eq-preset-btn')
 				.forEach(b => b.classList.remove('selected'))
@@ -4049,6 +4286,8 @@ function setEqPreset(presetName) {
 	if (popup) {
 		const statusText = popup.querySelector('#eq-status-text')
 		if (statusText) statusText.innerText = `Эквалайзер: ${presetName}`
+		const descEl = popup.querySelector('#eq-preset-desc')
+		if (descEl) descEl.innerText = eqPresetDescriptions[presetName] || ''
 		popup.querySelectorAll('.eq-preset-btn').forEach(b => {
 			b.classList.toggle(
 				'selected',
@@ -4104,8 +4343,10 @@ function applySavedEqSettings() {
 function syncEqPopupUIElements() {
 	const popup = document.getElementById('eq-popup')
 	if (!popup) return
-	popup.querySelector('#eq-status-text').innerText =
-		`Эквалайзер: ${currentEqPreset}`
+	const statusText = popup.querySelector('#eq-status-text')
+	if (statusText) statusText.innerText = `Эквалайзер: ${currentEqPreset}`
+	const descEl = popup.querySelector('#eq-preset-desc')
+	if (descEl) descEl.innerText = eqPresetDescriptions[currentEqPreset] || ''
 	popup.querySelectorAll('.eq-preset-btn').forEach(b => {
 		b.classList.toggle(
 			'selected',
@@ -4873,8 +5114,30 @@ if (typeof window !== 'undefined') {
 }
 
 // Ensure splash logo completes its full animation cycle before fading out
-const SPLASH_MIN_DURATION_MS = 2400
+const SPLASH_MIN_DURATION_MS = 2600
 let splashHideScheduled = false
+
+function animateSplashProgress() {
+	const fill = document.getElementById('splash-progress-fill')
+	const sub = document.getElementById('splash-subtitle')
+	if (!fill) return
+	const steps = [
+		{ delay: 40, pct: 26, text: 'Настраиваем волну...' },
+		{ delay: 720, pct: 58, text: 'Подключаем радиоканалы...' },
+		{ delay: 1480, pct: 84, text: 'Готовим атмосферу...' },
+		{ delay: 2150, pct: 100, text: 'Готово к эфиру' },
+	]
+	steps.forEach(step => {
+		setTimeout(() => {
+			if (fill) fill.style.width = `${step.pct}%`
+			if (sub && document.getElementById('app-loader')) {
+				sub.textContent = step.text
+			}
+		}, step.delay)
+	})
+}
+
+animateSplashProgress()
 
 function scheduleSplashHide() {
 	if (splashHideScheduled) return
