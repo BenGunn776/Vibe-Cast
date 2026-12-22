@@ -53,6 +53,57 @@ body {
 	letter-spacing: 0.01em;
 }
 
+html:has(body.jp-scroll-locked),
+body.jp-scroll-locked,
+html:has(#jp-drawer:not(.hidden)),
+body:has(#jp-drawer:not(.hidden)),
+html:has(#eq-popup:not(.hidden)),
+body:has(#eq-popup:not(.hidden)),
+html:has(#timer-popup:not(.hidden)),
+body:has(#timer-popup:not(.hidden)) {
+	overflow: hidden !important;
+	overscroll-behavior: none !important;
+}
+
+@media (max-width: 900px) {
+	body.jp-scroll-locked {
+		position: fixed !important;
+		left: 0 !important;
+		right: 0 !important;
+		width: 100% !important;
+		overflow: hidden !important;
+		overscroll-behavior: none !important;
+	}
+}
+
+body.jp-scroll-locked .jp-content-col,
+body.jp-scroll-locked .jp-topbar,
+body.jp-scroll-locked .jp-hero-stage,
+body.jp-scroll-locked .jp-wave-wrap,
+body.jp-scroll-locked .jp-transport,
+body.jp-scroll-locked .jp-content-scroll,
+body:has(#jp-drawer:not(.hidden)) .jp-content-scroll,
+body:has(#eq-popup:not(.hidden)) .jp-content-scroll,
+body:has(#timer-popup:not(.hidden)) .jp-content-scroll {
+	overflow: hidden !important;
+	overscroll-behavior: none !important;
+	touch-action: none !important;
+	pointer-events: none !important;
+}
+
+.jp-drawer,
+.jp-drawer-backdrop,
+.timer-popup,
+#eq-popup {
+	pointer-events: auto !important;
+	overscroll-behavior: contain;
+}
+
+.jp-drawer-nav {
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
+}
+
 input,
 textarea,
 button {

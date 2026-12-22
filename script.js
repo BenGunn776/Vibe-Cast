@@ -937,6 +937,37 @@ const customStationLogos = {
 	"musica instrumental para relajarte": "assets/stations/piano_landscapes.png",
 	"piano landscapes": "assets/stations/piano_landscapes.png",
 	"radiocafe 98 zene": "assets/stations/radiocafe_98.png",
+	"antena 1 são paulo": "assets/stations/antena1_sp.png",
+	"antena 1 sao paulo": "assets/stations/antena1_sp.png",
+	"antena 1": "assets/stations/antena1_sp.png",
+	"1.fm - deep house radio": "assets/stations/onefm_deep_house.png",
+	"1.fm - deep techno & deep house": "assets/stations/onefm_deep_house.png",
+	"1.fm - ambient psychill": "assets/stations/onefm_deep_house.png",
+	"deep radio": "assets/stations/deep_radio.png",
+	"traxx fm - cool jam": "assets/stations/traxx_cool_jam.png",
+	"grey clay radio": "assets/stations/grey_clay.jpg",
+	"france musique": "assets/stations/france_musique.webp",
+	"deephouse radio": "assets/stations/dhr_com.webp",
+	"laut.fm - greyarea": "assets/stations/laut_greyarea.png",
+	"experimentalgems": "assets/stations/laut_experimentalgems.png",
+	"neu radio": "assets/stations/neu_radio.webp",
+	"camp radio": "assets/stations/camp_radio.jpg",
+	"smooth jazz lounge": "assets/stations/vip_smooth_jazz.jpg",
+	"chillwave radio": "assets/stations/chillwave_rklab.png",
+	"radio samui online": "assets/stations/radio_samui.png",
+	"24dubstep.pl": "assets/stations/24dubstep_calmflow.png",
+	"dfm - organic house": "assets/stations/dfm_organic.png",
+	"soundvibe radio": "assets/stations/soundvibe_radio.webp",
+	"planet ambi hd": "assets/stations/planet_ambi.jpg",
+	"north lofi fm": "assets/stations/north_lofi_fm.webp",
+	"relax fm chillout": "assets/stations/relax_fm_chillout.png",
+	"antenne bayern - chillout": "assets/stations/antenne_bayern_chill.png",
+	"101 smooth jazz": "assets/stations/101_smooth_jazz.jpg",
+	"smooth jazz 24/7": "assets/stations/smooth_jazz_247.png",
+	"ashraven radio": "assets/stations/ashraven_radio.png",
+	"beats lo-fi instrumental": "assets/stations/beats_lofi_br.png",
+	"radio caprice - organic house": "assets/stations/radcap_relaxation.png",
+	"radio caprice industrial/dark/ritual ambient": "assets/stations/radcap_psybient.png",
 }
 
 function escapeForHtml(str) {
@@ -978,14 +1009,29 @@ function syncStationLogoInDom(station, logoUrl) {
 }
 
 function handleImgError(img, name, genreTag, station = null) {
-	const attemptedAttr = img.getAttribute('src')
-	const attemptedResolved = img.currentSrc || img.src
+	const attemptedAttr = img.getAttribute('src') || ''
+	const attemptedResolved = img.currentSrc || img.src || ''
 	if (attemptedAttr && !attemptedAttr.startsWith('data:')) {
 		failedLogoUrls.add(attemptedAttr)
 	}
 	if (attemptedResolved && !attemptedResolved.startsWith('data:')) {
 		failedLogoUrls.add(attemptedResolved)
 	}
+
+	// Retry external HTTPS logos once through our image proxy to bypass CORS/hotlink blocks
+	if (
+		attemptedAttr.startsWith('https://') &&
+		!attemptedAttr.includes('/api/proxy-image') &&
+		!img.dataset.proxyRetried
+	) {
+		const proxyUrl = `/api/proxy-image?url=${encodeURIComponent(attemptedAttr)}`
+		if (!failedLogoUrls.has(proxyUrl)) {
+			img.dataset.proxyRetried = '1'
+			img.src = proxyUrl
+			return
+		}
+	}
+
 	img.onerror = null
 	const safeTag = (
 		genreTag ||
@@ -1133,21 +1179,21 @@ function getDynamicPlaceholder(stationName, genreKey = '') {
 	).slice(0, 2)
 
 	const genrePalettes = {
-		LOFI: ['#14b8a6', '#0f766e', '#2dd4bf'],
-		CHILL: ['#38bdf8', '#0369a1', '#7dd3fc'],
-		AMBIENT: ['#0ea5e9', '#0284c7', '#38bdf8'],
-		DEEP: ['#6366f1', '#4338ca', '#818cf8'],
-		NIGHT: ['#8b5cf6', '#312e81', '#a78bfa'],
-		JAZZ: ['#d97706', '#92400e', '#fcd34d'],
-		DEFAULT: ['#2546e6', '#00f0ff', '#38bdf8'],
+		LOFI: ['#f7a1b8', '#246b7d', '#ffd3e0'],
+		CHILL: ['#6dc1cf', '#1d5666', '#b6e6ee'],
+		AMBIENT: ['#5ea8b8', '#17414f', '#a7d6e0'],
+		DEEP: ['#8d98d6', '#1e3a4c', '#c3caf0'],
+		NIGHT: ['#c98cb5', '#1b3545', '#ebcde0'],
+		JAZZ: ['#e5b28b', '#274f5e', '#f4d6be'],
+		DEFAULT: ['#f7a1b8', '#1f5a6b', '#ffd3e0'],
 	}
 
 	const safeGenre = (genreKey || '').toUpperCase()
 	const defaultList = [
-		['#2546e6', '#00f0ff', '#38bdf8'],
-		['#ff00ff', '#2546e6', '#c084fc'],
-		['#f97316', '#ff00ff', '#fb7185'],
-		['#22c55e', '#00f0ff', '#4ade80'],
+		['#f7a1b8', '#1f5a6b', '#ffd3e0'],
+		['#6dc1cf', '#1c4f5e', '#b6e6ee'],
+		['#d69bb2', '#174250', '#f0cfd9'],
+		['#7eb6c4', '#225363', '#c4e1e8'],
 	]
 	const palette =
 		genrePalettes[safeGenre] ||
@@ -1161,16 +1207,16 @@ function getDynamicPlaceholder(stationName, genreKey = '') {
 		document.body &&
 		document.body.classList.contains('dark-mode')
 
-	const bgStop1 = isDark ? '#1c1f2e' : '#ffffff'
-	const bgStop2 = isDark ? '#0f111a' : '#f1f5f9'
-	const bgStop3 = isDark ? '#07090e' : '#e2e8f0'
-	const grooveColor1 = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.08)'
-	const grooveColor2 = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.05)'
-	const grooveColor3 = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.06)'
-	const centerHoleFill = isDark ? '#0b0d14' : '#ffffff'
-	const centerHoleStroke = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(15,23,42,0.3)'
+	const bgStop1 = isDark ? '#153440' : '#ffffff'
+	const bgStop2 = isDark ? '#0b2027' : '#f1f5f9'
+	const bgStop3 = isDark ? '#07161c' : '#e2e8f0'
+	const grooveColor1 = isDark ? 'rgba(238,245,246,0.08)' : 'rgba(15,23,42,0.08)'
+	const grooveColor2 = isDark ? 'rgba(238,245,246,0.05)' : 'rgba(15,23,42,0.05)'
+	const grooveColor3 = isDark ? 'rgba(238,245,246,0.06)' : 'rgba(15,23,42,0.06)'
+	const centerHoleFill = isDark ? '#08181e' : '#ffffff'
+	const centerHoleStroke = isDark ? 'rgba(255,255,255,0.35)' : 'rgba(15,23,42,0.3)'
 
-	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><defs><radialGradient id="vinylBg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${bgStop1}"/><stop offset="70%" stop-color="${bgStop2}"/><stop offset="100%" stop-color="${bgStop3}"/></radialGradient><linearGradient id="glowGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient><linearGradient id="centerGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${c1}" stop-opacity="0.95"/><stop offset="100%" stop-color="${c2}" stop-opacity="0.95"/></linearGradient></defs><rect width="400" height="400" rx="32" fill="url(#vinylBg)"/><circle cx="200" cy="200" r="186" fill="none" stroke="url(#glowGrad)" stroke-width="2" stroke-opacity="0.4"/><circle cx="200" cy="200" r="162" fill="none" stroke="${grooveColor1}" stroke-width="1.5"/><circle cx="200" cy="200" r="140" fill="none" stroke="${grooveColor2}" stroke-width="1.5"/><circle cx="200" cy="200" r="120" fill="none" stroke="${grooveColor3}" stroke-width="1.5"/><circle cx="200" cy="200" r="100" fill="none" stroke="${grooveColor2}" stroke-width="1.5"/><circle cx="200" cy="200" r="76" fill="url(#centerGrad)"/><circle cx="200" cy="200" r="74" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/><text x="200" y="210" dominant-baseline="middle" text-anchor="middle" font-family="'Segoe UI', Roboto, Ubuntu, sans-serif" font-size="52" font-weight="800" fill="#ffffff" letter-spacing="1">${initials}</text><circle cx="200" cy="200" r="11" fill="${centerHoleFill}" stroke="${centerHoleStroke}" stroke-width="2"/></svg>`
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><defs><radialGradient id="vinylBg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${bgStop1}"/><stop offset="70%" stop-color="${bgStop2}"/><stop offset="100%" stop-color="${bgStop3}"/></radialGradient><linearGradient id="glowGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient><linearGradient id="centerGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${c1}" stop-opacity="0.92"/><stop offset="100%" stop-color="${c2}" stop-opacity="0.92"/></linearGradient></defs><rect width="400" height="400" rx="48" fill="url(#vinylBg)"/><circle cx="200" cy="200" r="184" fill="none" stroke="url(#glowGrad)" stroke-width="2" stroke-opacity="0.45"/><circle cx="200" cy="200" r="158" fill="none" stroke="${grooveColor1}" stroke-width="2"/><circle cx="200" cy="200" r="134" fill="none" stroke="${grooveColor2}" stroke-width="2"/><circle cx="200" cy="200" r="112" fill="none" stroke="${grooveColor3}" stroke-width="2"/><circle cx="200" cy="200" r="82" fill="url(#centerGrad)"/><circle cx="200" cy="200" r="79" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/><text x="200" y="206" dominant-baseline="middle" text-anchor="middle" font-family="Manrope, 'Segoe UI', Roboto, sans-serif" font-size="60" font-weight="700" fill="#ffffff" letter-spacing="2">${initials}</text><circle cx="200" cy="200" r="10" fill="${centerHoleFill}" stroke="${centerHoleStroke}" stroke-width="2" opacity="0.55"/></svg>`
 
 	return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 }
@@ -5212,12 +5258,80 @@ setTimeout(hideAppSplashScreen, 3500)
 		})
 	}
 
+	let isScrollLocked = false
+	let lockedScrollY = 0
+
+	function blockBackgroundScroll(e) {
+		if (!isScrollLocked) return
+		const target = e.target
+		if (target && target.closest && target.closest('input[type="range"]')) return
+		const scrollableOverlay =
+			target && target.closest
+				? target.closest('.jp-drawer-nav, #eq-popup, #timer-popup')
+				: null
+		if (!scrollableOverlay) {
+			if (e.cancelable) e.preventDefault()
+			return
+		}
+		if (scrollableOverlay.scrollHeight <= scrollableOverlay.clientHeight + 1) {
+			if (e.cancelable) e.preventDefault()
+		}
+	}
+
+	document.addEventListener('touchmove', blockBackgroundScroll, { passive: false, capture: true })
+	document.addEventListener('wheel', blockBackgroundScroll, { passive: false, capture: true })
+
+	function syncScrollLock() {
+		const eqPopupEl = document.getElementById('eq-popup')
+		const timerPopupEl = document.getElementById('timer-popup')
+		const isOverlayOpen =
+			(drawer && !drawer.classList.contains('hidden')) ||
+			(eqPopupEl && !eqPopupEl.classList.contains('hidden')) ||
+			(timerPopupEl && !timerPopupEl.classList.contains('hidden'))
+
+		if (isOverlayOpen && !isScrollLocked) {
+			lockedScrollY = window.scrollY || window.pageYOffset || 0
+			isScrollLocked = true
+			body.classList.add('jp-scroll-locked')
+			if (window.innerWidth <= 900) {
+				body.style.top = `-${lockedScrollY}px`
+			}
+		} else if (!isOverlayOpen && isScrollLocked) {
+			isScrollLocked = false
+			body.classList.remove('jp-scroll-locked')
+			body.style.top = ''
+			if (window.innerWidth <= 900) {
+				window.scrollTo(0, lockedScrollY)
+			}
+		}
+	}
+
 	function setDrawerOpen(open) {
 		if (!drawer || !drawerBackdrop) return
 		drawer.classList.toggle('hidden', !open)
 		drawerBackdrop.classList.toggle('hidden', !open)
 		if (menuBtn) menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false')
+		syncScrollLock()
 	}
+
+	const overlayClassObserver = new MutationObserver(() => syncScrollLock())
+	if (drawer) overlayClassObserver.observe(drawer, { attributes: true, attributeFilter: ['class'] })
+	const initialTimerPopup = document.getElementById('timer-popup')
+	if (initialTimerPopup) {
+		overlayClassObserver.observe(initialTimerPopup, { attributes: true, attributeFilter: ['class'] })
+		if (initialTimerPopup.parentNode) {
+			const childObserver = new MutationObserver(() => {
+				const eqEl = document.getElementById('eq-popup')
+				if (eqEl && !eqEl.dataset.scrollObserved) {
+					eqEl.dataset.scrollObserved = '1'
+					overlayClassObserver.observe(eqEl, { attributes: true, attributeFilter: ['class'] })
+					syncScrollLock()
+				}
+			})
+			childObserver.observe(initialTimerPopup.parentNode, { childList: true })
+		}
+	}
+	syncScrollLock()
 
 	if (menuBtn) menuBtn.addEventListener('click', () => setDrawerOpen(true))
 	if (drawerClose) drawerClose.addEventListener('click', () => setDrawerOpen(false))
