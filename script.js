@@ -5560,38 +5560,6 @@ setTimeout(hideAppSplashScreen, 3500)
 		if (typeof drawLayeredWave === 'function') drawLayeredWave(0.18)
 	})
 
-	// Ensure ambient hero background video plays muted and respects reduced motion
-	const heroVideo = document.getElementById('jp-hero-img')
-	if (heroVideo && heroVideo.tagName === 'VIDEO') {
-		heroVideo.muted = true
-		heroVideo.defaultMuted = true
-		heroVideo.playsInline = true
-		const reducedMotionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)')
-		const syncHeroVideoPlayback = () => {
-			if (reducedMotionQuery && reducedMotionQuery.matches) {
-				heroVideo.pause()
-				return
-			}
-			const playPromise = heroVideo.play()
-			if (playPromise && typeof playPromise.catch === 'function') {
-				playPromise.catch(() => {
-					const retryOnGesture = () => {
-						if (!(reducedMotionQuery && reducedMotionQuery.matches)) {
-							heroVideo.muted = true
-							heroVideo.play().catch(() => {})
-						}
-					}
-					document.addEventListener('pointerdown', retryOnGesture, { once: true, passive: true })
-					document.addEventListener('touchstart', retryOnGesture, { once: true, passive: true })
-				})
-			}
-		}
-		syncHeroVideoPlayback()
-		if (reducedMotionQuery && typeof reducedMotionQuery.addEventListener === 'function') {
-			reducedMotionQuery.addEventListener('change', syncHeroVideoPlayback)
-		}
-	}
-
 	// Mark first card subtle idle wave even after audio stop
 	const origResetCheck = setInterval(() => {
 		if (!isPlaying && typeof drawLayeredWave === 'function') {
