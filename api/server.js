@@ -750,11 +750,36 @@ app.get(['/api/proxy-stream', '/proxy-stream'], async (req, res) => {
 			return res.send(upstream.buffer)
 		}
 
+		const disableStreamTimeouts = () => {
+			try {
+				req.setTimeout(0)
+			} catch {}
+			try {
+				res.setTimeout(0)
+			} catch {}
+			if (res.socket && !res.socket.destroyed) {
+				try {
+					res.socket.setTimeout(0)
+					res.socket.setNoDelay(true)
+					res.socket.setKeepAlive(true, 15000)
+				} catch {}
+			}
+		}
+
 		if (upstream.kind === 'socket') {
 			const { socket, initialChunk, contentType } = upstream
+			disableStreamTimeouts()
+			try {
+				socket.setTimeout(0)
+				socket.setKeepAlive(true, 15000)
+				socket.setNoDelay(true)
+			} catch {}
 			res.status(200)
 			res.setHeader('Content-Type', contentType || 'audio/mpeg')
-			res.setHeader('Cache-Control', 'no-store')
+			res.setHeader('Cache-Control', 'no-store, no-transform')
+			res.setHeader('X-Accel-Buffering', 'no')
+			res.setHeader('Connection', 'keep-alive')
+			res.flushHeaders()
 			const destroySocket = () => {
 				if (!socket.destroyed) {
 					try {
@@ -781,11 +806,18 @@ app.get(['/api/proxy-stream', '/proxy-stream'], async (req, res) => {
 		}
 
 		const { response, contentType } = upstream
+		disableStreamTimeouts()
 		res.setHeader('Content-Type', contentType || 'audio/mpeg')
-		res.setHeader('Cache-Control', 'no-store')
-		if (response.headers.get('content-length')) {
+		res.setHeader('Cache-Control', 'no-store, no-transform')
+		res.setHeader('X-Accel-Buffering', 'no')
+		res.setHeader('Connection', 'keep-alive')
+		if (
+			response.status === 206 &&
+			response.headers.get('content-length')
+		) {
 			res.setHeader('Content-Length', response.headers.get('content-length'))
 		}
+		res.flushHeaders()
 
 		if (!response.body) {
 			return res.status(500).send('Empty stream body')
@@ -1249,7 +1281,7 @@ app.get('*', (req, res) => {
 })
 
 if (!process.env.VERCEL) {
-	app.listen(PORT, HOST, () => {
+	const server = app.listen(PORT, HOST, () => {
 		console.log(`Vibe-Cast Radio server running on http://${HOST}:${PORT}`)
 		if (!process.env.AWS_LAMBDA_FUNCTION_NAME) {
 			setTimeout(() => {
@@ -1262,6 +1294,10 @@ if (!process.env.VERCEL) {
 		}
 		setTimeout(preWarmRadioCache, 1000)
 	})
+	// Prevent Node.js default 5-minute requestTimeout from dropping long-running radio streams
+	server.requestTimeout = 0
+	server.keepAliveTimeout = 65000
+	server.headersTimeout = 66000
 }
 
 export default app

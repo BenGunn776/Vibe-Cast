@@ -242,6 +242,12 @@ let animationFrameId = null
 let autoSwitchTimeout = null
 let errorNextTimeout = null
 let stallRecoveryTimeout = null
+let reconnectTimeout = null
+let stabilityResetTimeout = null
+const MAX_RECONNECT_ATTEMPTS = 5
+const RECONNECT_BACKOFF_MS = [900, 1800, 3000, 4500, 6000]
+let cachedThemeAccentHex = '#f7a1b8'
+let cachedThemeAccentRgb = '247, 161, 184'
 let activeSelectionId = 0
 let currentAttemptUrl = ''
 let userPausedManually = false
@@ -720,6 +726,8 @@ function getRawStationStreamUrl(station) {
 	return raw.trim()
 }
 
+const proxyRequiredStreamKeys = ['box lofi', 'box lofi radio', 'box : lofi radio']
+
 function resolveStationStream(station) {
 	if (!station) return ''
 	const nameLower = (station.name || '').toLowerCase().trim()
@@ -737,6 +745,10 @@ function resolveStationStream(station) {
 			urlLower.includes(key.replace(/\s+/g, ''))
 		) {
 			station._rawStreamUrl = streamUrl
+			// Box Radio's edge redirect drops Access-Control-Allow-Origin while <audio crossorigin="anonymous"> requires it
+			if (proxyRequiredStreamKeys.includes(key)) {
+				return `${getAppApiUrl('/api/proxy-stream')}?url=${encodeURIComponent(streamUrl)}`
+			}
 			return streamUrl
 		}
 	}
@@ -1329,6 +1341,16 @@ function initAudioAnalyzer() {
 	}
 }
 
+function refreshThemeAccentCache() {
+	try {
+		const cs = getComputedStyle(document.documentElement)
+		const hex = cs.getPropertyValue('--jp-pink').trim()
+		const rgb = cs.getPropertyValue('--jp-pink-rgb').trim()
+		if (hex) cachedThemeAccentHex = hex
+		if (rgb) cachedThemeAccentRgb = rgb
+	} catch {}
+}
+
 let jpWavePhase = 0
 function drawLayeredWave(energy = 0) {
 	if (!ctx) return
@@ -1339,10 +1361,11 @@ function drawLayeredWave(energy = 0) {
 	ctx.clearRect(0, 0, w, h)
 	const midY = h * 0.52
 	const baseAmp = Math.min(h * 0.34, 7 + energy * 11)
+	const rgb = cachedThemeAccentRgb || '247, 161, 184'
 	const layers = [
 		{ color: 'rgba(148, 194, 204, 0.16)', width: 1, amp: baseAmp * 0.65, freq: 0.022, speed: 0.65, offset: 1.4, fill: 'rgba(148, 194, 204, 0.04)' },
-		{ color: 'rgba(247, 161, 184, 0.32)', width: 1.2, amp: baseAmp * 0.85, freq: 0.032, speed: 1.0, offset: 0.7, fill: 'rgba(247, 161, 184, 0.06)' },
-		{ color: 'rgba(247, 161, 184, 0.72)', width: 1.5, amp: baseAmp, freq: 0.041, speed: 1.35, offset: 0, fill: 'rgba(247, 161, 184, 0.09)' },
+		{ color: `rgba(${rgb}, 0.32)`, width: 1.2, amp: baseAmp * 0.85, freq: 0.032, speed: 1.0, offset: 0.7, fill: `rgba(${rgb}, 0.06)` },
+		{ color: `rgba(${rgb}, 0.72)`, width: 1.5, amp: baseAmp, freq: 0.041, speed: 1.35, offset: 0, fill: `rgba(${rgb}, 0.09)` },
 	]
 
 	for (const layer of layers) {
@@ -2853,7 +2876,29 @@ function clearPlaybackTimers() {
 		clearTimeout(errorNextTimeout)
 		errorNextTimeout = null
 	}
+	if (reconnectTimeout) {
+		clearTimeout(reconnectTimeout)
+		reconnectTimeout = null
+	}
+	if (stabilityResetTimeout) {
+		clearTimeout(stabilityResetTimeout)
+		stabilityResetTimeout = null
+	}
 	clearStallRecoveryTimer()
+}
+
+function buildReconnectStreamUrl(url) {
+	if (!url) return ''
+	if (url.includes('/api/proxy-stream?url=')) {
+		const cleaned = url.replace(/([?&])_r=\d+(&?)/g, (m, p1, p2) => {
+			if (p1 === '?' && p2) return '?'
+			if (p1 === '&' && p2) return '&'
+			return ''
+		})
+		const sep = cleaned.includes('?') ? '&' : '?'
+		return `${cleaned}${sep}_r=${Date.now()}`
+	}
+	return url
 }
 
 function scheduleAutoSwitch(selectionId, delayMs = 12000) {
@@ -2873,6 +2918,67 @@ function scheduleAutoSwitch(selectionId, delayMs = 12000) {
 	}, delayMs)
 }
 
+function attemptLiveReconnect(station, selectionId, reason = 'stall') {
+	if (
+		!station ||
+		selectionId !== activeSelectionId ||
+		station !== currentActiveStation ||
+		userPausedManually
+	) {
+		return false
+	}
+
+	const attempts = Number(station._reconnectAttempts) || 0
+	if (attempts >= MAX_RECONNECT_ATTEMPTS) {
+		return false
+	}
+
+	station._reconnectAttempts = attempts + 1
+	const delay =
+		RECONNECT_BACKOFF_MS[Math.min(attempts, RECONNECT_BACKOFF_MS.length - 1)]
+	const rawUrl = getRawStationStreamUrl(station)
+	const shouldUseProxy =
+		station._triedProxy ||
+		(currentAttemptUrl && currentAttemptUrl.includes('/api/proxy-stream?url=')) ||
+		reason === 'error'
+	let targetUrl = currentAttemptUrl
+	if (shouldUseProxy && rawUrl && /^https?:\/\//i.test(rawUrl)) {
+		station._triedProxy = true
+		targetUrl = `${getAppApiUrl('/api/proxy-stream')}?url=${encodeURIComponent(rawUrl)}`
+	} else if (rawUrl && !targetUrl) {
+		targetUrl = rawUrl
+	}
+	if (!targetUrl) return false
+
+	if (reconnectTimeout) {
+		clearTimeout(reconnectTimeout)
+		reconnectTimeout = null
+	}
+
+	streamStatusIcon.className = 'fa-solid fa-wifi stream-icon-loading'
+	bannerStatus.innerText = 'Переподключение...'
+	isSwitching = true
+
+	reconnectTimeout = setTimeout(() => {
+		reconnectTimeout = null
+		if (
+			selectionId !== activeSelectionId ||
+			station !== currentActiveStation ||
+			userPausedManually
+		) {
+			isSwitching = false
+			return
+		}
+		const freshUrl = buildReconnectStreamUrl(targetUrl)
+		currentAttemptUrl = freshUrl
+		audio.src = freshUrl
+		scheduleAutoSwitch(selectionId, station._triedProxy ? 15000 : 10000)
+		playAudio(selectionId)
+	}, delay)
+
+	return true
+}
+
 function scheduleStallRecovery(delayMs = 9000) {
 	if (stallRecoveryTimeout || userPausedManually || isSwitching) return
 	const capturedSelectionId = activeSelectionId
@@ -2883,24 +2989,12 @@ function scheduleStallRecovery(delayMs = 9000) {
 		if (
 			capturedSelectionId !== activeSelectionId ||
 			capturedStation !== currentActiveStation ||
-			userPausedManually ||
-			!isPlaying
+			userPausedManually
 		) {
 			return
 		}
-		if (audio.paused || audio.readyState < 3) {
-			if (capturedUrl && !capturedStation._retriedStall) {
-				capturedStation._retriedStall = true
-				isSwitching = true
-				streamStatusIcon.className = 'fa-solid fa-wifi stream-icon-loading'
-				bannerStatus.innerText = 'Загрузка...'
-				audio.src = capturedUrl
-				scheduleAutoSwitch(
-					capturedSelectionId,
-					capturedStation._triedProxy ? 14000 : 10000,
-				)
-				playAudio(capturedSelectionId)
-			} else {
+		if (audio.paused || audio.ended || audio.readyState < 3) {
+			if (!attemptLiveReconnect(capturedStation, capturedSelectionId, 'stall')) {
 				attemptProxyFallbackOrFail(
 					capturedStation,
 					capturedSelectionId,
@@ -2930,6 +3024,7 @@ function selectStation(station, icon, fallbackCover, genreTag = '') {
 	station._playlistGenreTag = resolvedGenreTag
 	station._triedProxy = false
 	station._retriedStall = false
+	station._reconnectAttempts = 0
 	station._selectionId = selectionId
 	const resolvedIcon = resolveStationIcon(station, null, resolvedGenreTag)
 	station.favicon = resolvedIcon
@@ -3214,11 +3309,16 @@ function attemptProxyFallbackOrFail(station, selectionId, failedUrl) {
 			isSwitching = true
 			streamStatusIcon.className = 'fa-solid fa-wifi stream-icon-loading'
 			bannerStatus.innerText = 'Загрузка...'
-			scheduleAutoSwitch(selectionId, 14000)
+			scheduleAutoSwitch(selectionId, 15000)
 			audio.src = proxyUrl
 			playAudio(selectionId)
 			return
 		}
+	}
+
+	// If stream was playing stably before dropping through proxy, retry cleanly before giving up
+	if (attemptLiveReconnect(station, selectionId, 'error')) {
+		return
 	}
 
 	handleAudioError()
@@ -3236,7 +3336,7 @@ function attemptProxyFallbackOrFail(station, selectionId, failedUrl) {
 }
 
 function handleAudioWaiting() {
-	if (!isPlaying) return
+	if (!isPlaying && !isSwitching) return
 	streamStatusIcon.className = 'fa-solid fa-wifi stream-icon-loading'
 	bannerStatus.innerText = 'Буферизация...'
 	scheduleStallRecovery(9000)
@@ -4515,8 +4615,7 @@ volumeSlider.addEventListener('input', e => {
 
 function updateSliderBackground(val) {
 	const percentage = val * 100
-	const isDark = document.body.classList.contains('dark-mode')
-	const activeColor = '#f7a1b8'
+	const activeColor = cachedThemeAccentHex || '#f7a1b8'
 	const trackColor = 'rgba(255, 255, 255, 0.16)'
 	volumeSlider.style.background = `linear-gradient(to right, ${activeColor} 0%, ${activeColor} ${percentage}%, ${trackColor} ${percentage}%, ${trackColor} 100%)`
 }
@@ -4614,9 +4713,32 @@ themeToggleBtn.addEventListener('click', e => {
 
 audio.addEventListener('playing', () => {
 	clearStallRecoveryTimer()
+	if (reconnectTimeout) {
+		clearTimeout(reconnectTimeout)
+		reconnectTimeout = null
+	}
 	isSwitching = false
 	isPlaying = true
 	pausedAtTimestamp = 0
+	const playingStation = currentActiveStation
+	const playingSelectionId = activeSelectionId
+	if (stabilityResetTimeout) {
+		clearTimeout(stabilityResetTimeout)
+	}
+	// Reset reconnect budget once stream stays healthy for 10s
+	stabilityResetTimeout = setTimeout(() => {
+		stabilityResetTimeout = null
+		if (
+			playingStation &&
+			playingStation === currentActiveStation &&
+			playingSelectionId === activeSelectionId &&
+			isPlaying &&
+			!audio.paused
+		) {
+			playingStation._reconnectAttempts = 0
+			playingStation._retriedStall = false
+		}
+	}, 10000)
 	if (audioContext && audioContext.state === 'suspended') {
 		audioContext.resume().catch(() => {})
 	}
@@ -4633,6 +4755,20 @@ audio.addEventListener('pause', () => {
 	isPlaying = false
 	updateUIState(false)
 })
+
+audio.addEventListener('ended', () => {
+	// Live radio streams can close cleanly after edge/server timeouts — seamlessly reconnect instead of stopping
+	if (userPausedManually || isSwitching || !currentActiveStation) return
+	isPlaying = false
+	if (!attemptLiveReconnect(currentActiveStation, activeSelectionId, 'ended')) {
+		attemptProxyFallbackOrFail(
+			currentActiveStation,
+			activeSelectionId,
+			currentAttemptUrl,
+		)
+	}
+})
+
 audio.addEventListener('waiting', handleAudioWaiting)
 
 audio.addEventListener('error', () => {
@@ -4656,6 +4792,10 @@ document.addEventListener('visibilitychange', () => {
 		return
 	}
 	if (currentActiveStation) {
+		if (!userPausedManually && !isSwitching && (audio.ended || audio.error)) {
+			attemptLiveReconnect(currentActiveStation, activeSelectionId, 'resume')
+			return
+		}
 		if (isPlaying && audio.paused && !userPausedManually && !isSwitching) {
 			isPlaying = false
 			if (!pausedAtTimestamp) pausedAtTimestamp = Date.now()
@@ -5578,6 +5718,63 @@ setTimeout(hideAppSplashScreen, 3500)
 			setDrawerOpen(false)
 			if (volPopover) volPopover.classList.add('hidden')
 		}
+	})
+
+	// Rainy-window color theme picker in Settings
+	const COLOR_THEMES = {
+		sakura: 'Сакура',
+		rain: 'Дождь',
+		amber: 'Огни',
+		monstera: 'Монстера',
+		twilight: 'Сумерки',
+	}
+	const themeSwatches = document.querySelectorAll('[data-color-theme-btn]')
+	const themeCurrentLabel = document.getElementById('jp-theme-current-label')
+
+	function applyColorTheme(themeKey, persist = true) {
+		const validKey = COLOR_THEMES[themeKey] ? themeKey : 'sakura'
+		if (validKey === 'sakura') {
+			document.documentElement.removeAttribute('data-color-theme')
+		} else {
+			document.documentElement.setAttribute('data-color-theme', validKey)
+		}
+		if (persist) {
+			try {
+				localStorage.setItem('vibe_color_theme', validKey)
+			} catch {}
+		}
+		if (themeCurrentLabel) {
+			themeCurrentLabel.textContent = COLOR_THEMES[validKey]
+		}
+		themeSwatches.forEach(btn => {
+			const isSelected = btn.getAttribute('data-color-theme-btn') === validKey
+			btn.classList.toggle('active', isSelected)
+			btn.setAttribute('aria-checked', isSelected ? 'true' : 'false')
+		})
+		if (typeof refreshThemeAccentCache === 'function') refreshThemeAccentCache()
+		if (volumeSlider && typeof updateSliderBackground === 'function') {
+			updateSliderBackground(volumeSlider.value)
+		}
+		if (typeof drawLayeredWave === 'function') {
+			drawLayeredWave(isPlaying ? 0.35 : 0.16)
+		}
+	}
+
+	let initialColorTheme = 'sakura'
+	try {
+		const savedColorTheme = localStorage.getItem('vibe_color_theme')
+		if (savedColorTheme && COLOR_THEMES[savedColorTheme]) {
+			initialColorTheme = savedColorTheme
+		}
+	} catch {}
+	applyColorTheme(initialColorTheme, false)
+
+	themeSwatches.forEach(btn => {
+		btn.addEventListener('click', () => {
+			const chosen = btn.getAttribute('data-color-theme-btn') || 'sakura'
+			applyColorTheme(chosen, true)
+			animatePress(btn)
+		})
 	})
 
 	// Sync initial wave and header title
