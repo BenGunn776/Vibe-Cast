@@ -13,9 +13,10 @@
 			content="black-translucent"
 		/>
 		<meta name="theme-color" content="#0b2027" />
+		<meta name="referrer" content="strict-origin-when-cross-origin" />
 		<meta
 			http-equiv="Content-Security-Policy"
-			content="default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: gap: content: blob: https://* http://*; media-src * 'self' blob: data: http: https:; img-src * 'self' data: blob: https: http:; font-src * 'self' data: https:; connect-src * 'self' http: https: ws: wss:; style-src * 'self' 'unsafe-inline' https:; script-src * 'self' 'unsafe-inline' 'unsafe-eval' https:;"
+			content="default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: gap: content: blob: https://* http://*; frame-src * 'self' https: http:; child-src * 'self' https: http:; media-src * 'self' blob: data: http: https:; img-src * 'self' data: blob: https: http:; font-src * 'self' data: https:; connect-src * 'self' http: https: ws: wss:; style-src * 'self' 'unsafe-inline' https:; script-src * 'self' 'unsafe-inline' 'unsafe-eval' https:;"
 		/>
 		<title>Vibe-Cast Radio</title>
 		<meta
@@ -38,7 +39,7 @@
 			rel="stylesheet"
 			href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
 		/>
-		<link rel="stylesheet" href="style.css?v=2.0.8" />
+		<link rel="stylesheet" href="style.css?v=2.1.0" />
 		<link rel="icon" href="assets/icons/favicon.svg?v=2" type="image/svg+xml" />
 		<link rel="icon" href="assets/icons/favicon-32.png?v=2" type="image/png" sizes="32x32" />
 		<link rel="icon" href="assets/icons/icon-192.png?v=2" type="image/png" sizes="192x192" />
@@ -122,15 +123,15 @@
 				<button
 					type="button"
 					class="jp-mode-btn"
-					data-drawer-mode="tv"
+					data-drawer-mode="yt"
 					role="tab"
 					aria-selected="false"
 				>
-					<i class="fa-solid fa-tv" aria-hidden="true"></i>
-					<span>ТВ</span>
+					<i class="fa-brands fa-youtube" aria-hidden="true"></i>
+					<span>YouTube</span>
 				</button>
 			</div>
-			<nav class="jp-drawer-nav" aria-label="Разделы радио и ТВ">
+			<nav class="jp-drawer-nav" aria-label="Разделы радио и YouTube">
 				<div id="jp-drawer-radio-panel" class="jp-drawer-panel">
 					<div class="jp-drawer-section-label">Радиоканалы</div>
 					<button class="jp-drawer-item active" data-drawer-genre="lofi">
@@ -164,40 +165,40 @@
 					</button>
 				</div>
 
-				<div id="jp-drawer-tv-panel" class="jp-drawer-panel hidden">
-					<div class="jp-drawer-section-label">ТВ каналы</div>
-					<button class="jp-drawer-item jp-drawer-tv-item active" data-tv-category="ru">
-						<span>Все ТВ (RU)</span>
-						<span class="jp-drawer-sub">Русскоязычные каналы</span>
+				<div id="jp-drawer-yt-panel" class="jp-drawer-panel hidden">
+					<div class="jp-drawer-section-label">YouTube Live</div>
+					<button class="jp-drawer-item jp-drawer-yt-item active" data-yt-category="lofi">
+						<span>Lo-Fi Hip Hop</span>
+						<span class="jp-drawer-sub">Lofi Girl · Chillhop · 24/7</span>
 					</button>
-					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="music">
-						<span>Музыка</span>
-						<span class="jp-drawer-sub">Клипы · Концерты · 24/7</span>
+					<button class="jp-drawer-item jp-drawer-yt-item" data-yt-category="future_garage">
+						<span>Future Garage</span>
+						<span class="jp-drawer-sub">Chillstep · Atmospheric · 24/7</span>
 					</button>
-					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="news">
-						<span>Новости</span>
-						<span class="jp-drawer-sub">Мировые и прямые эфиры</span>
+					<button class="jp-drawer-item jp-drawer-yt-item" data-yt-category="deep_house">
+						<span>Deep House</span>
+						<span class="jp-drawer-sub">Melodic · Lounge · 24/7</span>
 					</button>
-					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="movies">
-						<span>Кино</span>
-						<span class="jp-drawer-sub">Фильмы · Сериалы</span>
+					<button class="jp-drawer-item jp-drawer-yt-item" data-yt-category="chill">
+						<span>Chillout</span>
+						<span class="jp-drawer-sub">Downtempo · Sunset Mix</span>
 					</button>
-					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="entertainment">
-						<span>Развлечения</span>
-						<span class="jp-drawer-sub">Шоу · Стиль жизни</span>
+					<button class="jp-drawer-item jp-drawer-yt-item" data-yt-category="ambient">
+						<span>Ambient</span>
+						<span class="jp-drawer-sub">Space · Focus · Drone</span>
 					</button>
-					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="documentary">
-						<span>Познавательные</span>
-						<span class="jp-drawer-sub">Наука · Природа · История</span>
+					<button class="jp-drawer-item jp-drawer-yt-item" data-yt-category="jazz">
+						<span>Jazz</span>
+						<span class="jp-drawer-sub">Coffee Shop · Smooth Jazz</span>
 					</button>
-					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="animation">
-						<span>Мультфильмы</span>
-						<span class="jp-drawer-sub">Анимация и детские каналы</span>
+					<button class="jp-drawer-item jp-drawer-yt-item" data-yt-category="synthwave">
+						<span>Synthwave</span>
+						<span class="jp-drawer-sub">Retrowave · Night Drive</span>
 					</button>
 					<div class="jp-drawer-divider"></div>
-					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="favorites">
-						<span>Избранное ТВ</span>
-						<span class="jp-drawer-sub">Сохранённые каналы</span>
+					<button class="jp-drawer-item jp-drawer-yt-item" data-yt-category="favorites">
+						<span>Избранное YouTube</span>
+						<span class="jp-drawer-sub">Сохранённые эфиры</span>
 					</button>
 				</div>
 			</nav>
@@ -276,42 +277,25 @@
 						</div>
 					</div>
 
-					<!-- Live TV Video Stage (shown when TV mode is active) -->
-					<div id="jp-tv-stage" class="jp-tv-stage hidden">
-						<video
-							id="jp-tv-video"
-							class="jp-tv-video"
-							playsinline
-							webkit-playsinline
-							preload="auto"
-						></video>
-						<div class="jp-tv-top-bar">
-							<div class="jp-tv-live-pill">
-								<span class="jp-live-dot" aria-hidden="true"></span>
-								<span>ТВ · LIVE</span>
-								<span id="jp-tv-quality" class="jp-tv-quality">HD</span>
-							</div>
-							<button
-								type="button"
-								id="jp-tv-fullscreen-btn"
-								class="icon-btn jp-tv-fs-btn"
-								aria-label="Полный экран"
-							>
-								<i class="fa-solid fa-expand"></i>
-							</button>
-						</div>
-						<div id="jp-tv-status" class="jp-tv-status hidden" role="status">
-							<div id="jp-tv-status-spinner" class="spinner"></div>
-							<span id="jp-tv-status-text">Подключаем эфир...</span>
-							<button type="button" id="jp-tv-retry-btn" class="jp-soft-btn hidden">
-								Повторить
-							</button>
-						</div>
-						<div class="jp-tv-bottom-bar">
-							<img id="jp-tv-active-logo" class="jp-tv-active-logo hidden" src="" alt="" />
-							<div class="jp-tv-active-meta">
-								<div id="jp-tv-active-name" class="jp-tv-active-name">Выберите канал</div>
-								<div id="jp-tv-active-group" class="jp-tv-active-group">Прямой эфир</div>
+					<!-- Live YouTube Music Stage (shown when YouTube mode is active) -->
+					<div id="jp-yt-stage" class="jp-yt-stage hidden">
+						<div id="jp-yt-player-slot" class="jp-yt-player-slot"></div>
+						<div id="jp-yt-status" class="jp-yt-status hidden" role="status">
+							<div id="jp-yt-status-spinner" class="spinner"></div>
+							<span id="jp-yt-status-text">Подключаем YouTube эфир...</span>
+							<div class="jp-yt-status-actions">
+								<button type="button" id="jp-yt-next-fallback-btn" class="jp-soft-btn hidden">
+									Следующий
+								</button>
+								<a
+									id="jp-yt-open-ext-btn"
+									class="jp-soft-btn hidden"
+									href="#"
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									YouTube
+								</a>
 							</div>
 						</div>
 					</div>
@@ -656,48 +640,56 @@
 						</div>
 					</div>
 
-					<!-- TV Channels view -->
-					<div id="jp-tv-catalog-section" class="jp-section hidden">
+					<!-- YouTube Live Music view -->
+					<div id="jp-yt-catalog-section" class="jp-section hidden">
 						<div class="jp-section-head">
-							<div class="jp-tv-head-left">
-								<h2 id="jp-tv-heading" class="jp-section-title">ТВ каналы</h2>
-								<span id="jp-tv-count" class="jp-count-badge">0</span>
+							<div class="jp-yt-head-left">
+								<h2 id="jp-yt-heading" class="jp-section-title">YouTube · Lo-Fi</h2>
+								<span id="jp-yt-count" class="jp-count-badge">0</span>
 							</div>
 							<button type="button" id="jp-back-to-radio-btn" class="jp-link-btn">
 								К радио
 							</button>
 						</div>
 
-						<div class="jp-search-wrap">
+						<div class="jp-search-wrap jp-yt-search-wrap">
 							<i class="fa-solid fa-magnifying-glass jp-search-icon" aria-hidden="true"></i>
 							<input
 								type="search"
-								id="jp-tv-search-input"
+								id="jp-yt-search-input"
 								class="jp-search-input"
-								placeholder="Найти ТВ канал..."
+								placeholder="Найти эфир (например, dub techno)..."
 								autocomplete="off"
 							/>
+							<button
+								type="button"
+								id="jp-yt-search-go-btn"
+								class="jp-yt-search-go"
+								aria-label="Искать в YouTube Live"
+							>
+								Найти
+							</button>
 						</div>
 
 						<div class="genre-tabs-container">
-							<div class="genre-tabs jp-tv-tabs">
-								<button type="button" class="tab-btn jp-tv-tab active" data-tv-tab="ru">Все (RU)</button>
-								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="music">Музыка</button>
-								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="news">Новости</button>
-								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="movies">Кино</button>
-								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="entertainment">Шоу</button>
-								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="documentary">Познав.</button>
-								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="animation">Мультф.</button>
-								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="favorites">Избранное</button>
+							<div class="genre-tabs jp-yt-tabs">
+								<button type="button" class="tab-btn jp-yt-tab active" data-yt-tab="lofi">Lo-Fi</button>
+								<button type="button" class="tab-btn jp-yt-tab" data-yt-tab="future_garage">Future Garage</button>
+								<button type="button" class="tab-btn jp-yt-tab" data-yt-tab="deep_house">Deep House</button>
+								<button type="button" class="tab-btn jp-yt-tab" data-yt-tab="chill">Chillout</button>
+								<button type="button" class="tab-btn jp-yt-tab" data-yt-tab="ambient">Ambient</button>
+								<button type="button" class="tab-btn jp-yt-tab" data-yt-tab="jazz">Jazz</button>
+								<button type="button" class="tab-btn jp-yt-tab" data-yt-tab="synthwave">Synthwave</button>
+								<button type="button" class="tab-btn jp-yt-tab" data-yt-tab="favorites">Избранное</button>
 							</div>
 						</div>
 
 						<div class="playlist-wrapper">
-							<div id="jp-tv-loader" class="loader hidden">
+							<div id="jp-yt-loader" class="loader hidden">
 								<div class="spinner"></div>
-								<span>Загружаем ТВ каналы...</span>
+								<span>Ищем прямые эфиры YouTube...</span>
 							</div>
-							<ul id="jp-tv-list" class="jp-station-list jp-tv-list"></ul>
+							<ul id="jp-yt-list" class="jp-station-list jp-yt-list"></ul>
 						</div>
 					</div>
 
@@ -875,8 +867,7 @@
 		</div>
 
 		<audio id="audio-element" crossorigin="anonymous"></audio>
-		<script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 		<script defer src="cordova.js"></script>
-		<script defer src="script.js?v=2.0.9"></script>
+		<script defer src="script.js?v=2.1.1"></script>
 	</body>
 </html>

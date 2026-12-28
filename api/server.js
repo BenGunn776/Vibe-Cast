@@ -1228,267 +1228,253 @@ app.get(['/api/proxy-image', '/proxy-image'], async (req, res) => {
 	}
 })
 
-// Live IPTV Channels (free-to-air playlists from iptv-org)
-const TV_PLAYLIST_SOURCES = {
-	ru: 'https://iptv-org.github.io/iptv/languages/rus.m3u',
-	music: 'https://iptv-org.github.io/iptv/categories/music.m3u',
-	news: 'https://iptv-org.github.io/iptv/categories/news.m3u',
-	movies: 'https://iptv-org.github.io/iptv/categories/movies.m3u',
-	entertainment: 'https://iptv-org.github.io/iptv/categories/entertainment.m3u',
-	documentary: 'https://iptv-org.github.io/iptv/categories/documentary.m3u',
-	animation: 'https://iptv-org.github.io/iptv/categories/animation.m3u',
+// Live YouTube Music Broadcasts (dynamic search with embeddability verification)
+const YT_LIVE_CATEGORIES = {
+	lofi: {
+		label: 'Lo-Fi',
+		queries: ['lofi hip hop radio live 24/7', 'chillhop beats radio live 24/7'],
+		match: /lo-?fi|chillhop|beats|study|cozy|sleep/i,
+		exclude: /\b(news|sports|gaming|podcast)\b/i,
+	},
+	future_garage: {
+		label: 'Future Garage',
+		queries: ['future garage radio live 24/7', 'chillstep ambient garage live'],
+		match: /future\s*garage|chillstep|burial|garage|cyber|night|focus|work/i,
+		exclude: /\b(jazz|swing|1940s|1930s|bossa|piano\s*cafe|news)\b/i,
+	},
+	deep_house: {
+		label: 'Deep House',
+		queries: ['deep house radio live 24/7', 'melodic deep house live stream 24/7'],
+		match: /deep\s*house|melodic\s*house|organic\s*house|house\s*radio|vocal\s*deep/i,
+		exclude: /\b(jazz|swing|1940s|news)\b/i,
+	},
+	chill: {
+		label: 'Chillout',
+		queries: ['chillout lounge downtempo radio live 24/7'],
+		match: /chill|lounge|downtempo|balearic|sunset|relax/i,
+		exclude: /\b(news|sports|gaming)\b/i,
+	},
+	ambient: {
+		label: 'Ambient',
+		queries: ['space ambient music live 24/7', 'dark ambient drone live stream'],
+		match: /ambient|space|drone|cosmic|interstellar|sci-?fi|ethereal|soundscape|meditation|atmospheric/i,
+		exclude: /\b(jazz|swing|1940s|1930s|noir|bossa|soul|r&b|cafe)\b/i,
+	},
+	jazz: {
+		label: 'Jazz',
+		queries: ['relaxing jazz radio live 24/7', 'smooth jazz lounge live 24/7'],
+		match: /jazz|bossa|swing|piano|saxophone|cafe/i,
+		exclude: /\b(techno|metal|news)\b/i,
+	},
+	synthwave: {
+		label: 'Synthwave',
+		queries: ['synthwave radio live 24/7', 'retrowave nightride fm live'],
+		match: /synthwave|retrowave|chillsynth|vaporwave|outrun|cyberpunk|80s|nightride/i,
+		exclude: /\b(jazz|news)\b/i,
+	},
 }
 
-const tvChannelsCache = new Map()
-const TV_CACHE_TTL_MS = 30 * 60 * 1000
+const ytLiveCache = new Map()
+const YT_CACHE_TTL_MS = 15 * 60 * 1000
 
-function parseM3uChannels(m3uText, defaultGroup) {
-	const lines = String(m3uText || '').split(/\r?\n/)
-	const seenUrls = new Set()
-	const channels = []
-	let metaLine = ''
-
-	for (const rawLine of lines) {
-		const line = rawLine.trim()
-		if (!line) continue
-		if (line.startsWith('#EXTINF:')) {
-			metaLine = line
-			continue
-		}
-		if (line.startsWith('#')) continue
-
-		const streamUrl = line
-		const info = metaLine
-		metaLine = ''
-
-		if (!info) continue
-		if (!/\.m3u8(\?|$)/i.test(streamUrl)) continue
-		if (!isValidPublicHttpUrl(streamUrl)) continue
-		if (seenUrls.has(streamUrl)) continue
-
-		const commaIdx = info.lastIndexOf(',')
-		let name = commaIdx >= 0 ? info.slice(commaIdx + 1).trim() : ''
-		if (!name) continue
-
-		const lowerName = name.toLowerCase()
-		if (lowerName.includes('[geo-blocked]') || lowerName.includes('[not 24/7]')) {
-			continue
-		}
-
-		let quality = ''
-		const resMatch = name.match(/\((\d{3,4}p)\)/i)
-		if (resMatch) {
-			quality = resMatch[1].toUpperCase()
-		}
-		name = name.replace(/\s*\[[^\]]*\]\s*/g, ' ').replace(/\s+/g, ' ').trim()
-		if (!name) continue
-
-		const idMatch = info.match(/tvg-id="([^"]*)"/i)
-		const logoMatch = info.match(/tvg-logo="([^"]*)"/i)
-		const groupMatch = info.match(/group-title="([^"]*)"/i)
-
-		const logo =
-			logoMatch && isValidPublicHttpUrl(logoMatch[1]) ? logoMatch[1].trim() : ''
-		const group = groupMatch && groupMatch[1].trim()
-			? groupMatch[1].trim().split(';')[0].trim()
-			: defaultGroup
-
-		seenUrls.add(streamUrl)
-		channels.push({
-			id: (idMatch && idMatch[1].trim()) || `tv-${channels.length}-${name.slice(0, 24)}`,
-			name,
-			logo,
-			group: group || defaultGroup,
-			quality,
-			url: streamUrl,
-			isHttps: streamUrl.startsWith('https://'),
-		})
-	}
-
-	channels.sort((a, b) => {
-		const scoreA = (a.isHttps ? 4 : 0) + (a.logo ? 2 : 0) + (a.quality ? 1 : 0)
-		const scoreB = (b.isHttps ? 4 : 0) + (b.logo ? 2 : 0) + (b.quality ? 1 : 0)
-		if (scoreB !== scoreA) return scoreB - scoreA
-		return a.name.localeCompare(b.name)
-	})
-
-	return channels.slice(0, 80).map(({ isHttps, ...ch }) => ch)
+function parseViewerCount(text) {
+	if (!text) return 0
+	const clean = String(text).replace(/[\s,\u00a0]/g, '')
+	const numMatch = clean.match(/(\d+(?:\.\d+)?)([kKmM]?)/)
+	if (!numMatch) return 0
+	let num = parseFloat(numMatch[1])
+	if (!Number.isFinite(num)) return 0
+	const suffix = (numMatch[2] || '').toLowerCase()
+	if (suffix === 'k') num *= 1000
+	if (suffix === 'm') num *= 1000000
+	return Math.round(num)
 }
 
-app.get(['/api/tv-channels', '/tv-channels'], async (req, res) => {
-	const rawCategory = String(req.query.category || 'ru').toLowerCase()
-	const category = Object.prototype.hasOwnProperty.call(TV_PLAYLIST_SOURCES, rawCategory)
-		? rawCategory
-		: 'ru'
-
-	const cached = tvChannelsCache.get(category)
-	if (cached && Date.now() - cached.ts < TV_CACHE_TTL_MS) {
-		res.setHeader('Cache-Control', 'public, max-age=300')
-		return res.json({ category, channels: cached.channels })
+function formatViewerBadge(count) {
+	if (!count || count <= 0) return ''
+	if (count >= 1000) {
+		const k = count / 1000
+		return `${k >= 10 ? Math.round(k) : k.toFixed(1).replace(/\.0$/, '')}K`
 	}
-
-	const sourceUrl = TV_PLAYLIST_SOURCES[category]
-	const controller = new AbortController()
-	const timeoutId = setTimeout(() => {
-		try {
-			controller.abort()
-		} catch {}
-	}, 10000)
-
-	try {
-		const { response } = await fetchWithSafeRedirects(
-			sourceUrl,
-			{
-				'User-Agent': BROWSER_STREAM_UA,
-				Accept: 'text/plain, application/x-mpegurl, */*',
-			},
-			controller.signal,
-		)
-
-		if (!response.ok) {
-			if (response.body) await response.body.cancel().catch(() => {})
-			return res.status(response.status).json({ error: 'TV playlist unavailable' })
-		}
-
-		const text = await response.text()
-		const channels = parseM3uChannels(text, category.toUpperCase())
-		tvChannelsCache.set(category, { ts: Date.now(), channels })
-
-		res.setHeader('Cache-Control', 'public, max-age=300')
-		return res.json({ category, channels })
-	} catch (err) {
-		return res.status(502).json({ error: `Failed to load TV channels: ${err.message}` })
-	} finally {
-		clearTimeout(timeoutId)
-	}
-})
-
-function rewriteHlsPlaylist(manifestText, baseUrl) {
-	const toProxy = rawRef => {
-		const ref = String(rawRef || '').trim()
-		if (!ref || ref.startsWith('data:')) return ref
-		try {
-			const resolved = new URL(ref, baseUrl).toString()
-			if (!isValidPublicHttpUrl(resolved)) return ''
-			return `/api/proxy-hls?url=${encodeURIComponent(resolved)}`
-		} catch {
-			return ''
-		}
-	}
-
-	return String(manifestText || '')
-		.split(/\r?\n/)
-		.map(line => {
-			const trimmed = line.trim()
-			if (!trimmed) return line
-			if (trimmed.startsWith('#')) {
-				return line.replace(/URI="([^"]+)"/gi, (_m, uri) => {
-					const proxied = toProxy(uri)
-					return proxied ? `URI="${proxied}"` : 'URI=""'
-				})
-			}
-			const proxied = toProxy(trimmed)
-			return proxied || line
-		})
-		.join('\n')
+	return String(count)
 }
 
-// SSRF-safe HLS playlist & segment proxy (resolves CORS and HTTP-on-HTTPS mixed content)
-app.get(['/api/proxy-hls', '/proxy-hls'], async (req, res) => {
-	const targetUrl = req.query.url
-	if (!targetUrl || typeof targetUrl !== 'string' || !isValidPublicHttpUrl(targetUrl)) {
-		return res.status(400).send('Invalid or missing url parameter')
-	}
-
-	const controller = new AbortController()
-	const timeoutId = setTimeout(() => {
-		try {
-			controller.abort()
-		} catch {}
-	}, 15000)
-
-	res.on('close', () => {
-		if (!res.writableEnded) {
-			try {
-				controller.abort()
-			} catch {}
-		}
-	})
-
-	try {
-		const reqHeaders = {
+async function fetchYouTubeLiveCandidates(query, signal) {
+	const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=EgJAAQ%3D%3D`
+	const response = await fetch(searchUrl, {
+		headers: {
 			'User-Agent': BROWSER_STREAM_UA,
-			Accept: '*/*',
+			'Accept-Language': 'en-US,en;q=0.9',
+		},
+		signal,
+	})
+	if (!response.ok) {
+		throw new Error(`YouTube search HTTP ${response.status}`)
+	}
+	const html = await response.text()
+	const match = html.match(/var ytInitialData = (\{.+?\});<\/script>/)
+	if (!match) return []
+
+	let data
+	try {
+		data = JSON.parse(match[1])
+	} catch {
+		return []
+	}
+
+	const contents =
+		data?.contents?.twoColumnSearchResultsRenderer?.primaryContents
+			?.sectionListRenderer?.contents || []
+	const results = []
+
+	for (const sec of contents) {
+		const items = sec?.itemSectionRenderer?.contents || []
+		for (const item of items) {
+			const vr = item?.videoRenderer
+			if (!vr || !vr.videoId || !/^[a-zA-Z0-9_-]{11}$/.test(vr.videoId)) continue
+
+			const badges = (vr.badges || [])
+				.map(b => b?.metadataBadgeRenderer?.label || '')
+				.join(' ')
+			const thumbOverlays = JSON.stringify(vr.thumbnailOverlays || '')
+			const isLive =
+				/LIVE/i.test(badges) ||
+				/"style":"LIVE"/i.test(thumbOverlays) ||
+				!vr.lengthText
+			if (!isLive) continue
+
+			const title = (vr.title?.runs || []).map(r => r.text).join('').trim()
+			const channel = (vr.ownerText?.runs || []).map(r => r.text).join('').trim()
+			if (!title) continue
+
+			const viewersRaw =
+				(vr.viewCountText?.runs || []).map(r => r.text).join('').trim() ||
+				vr.shortViewCountText?.simpleText ||
+				''
+			const viewers = parseViewerCount(viewersRaw)
+
+			const thumbs = vr.thumbnail?.thumbnails || []
+			const bestThumb =
+				thumbs.length > 0
+					? thumbs[thumbs.length - 1].url
+					: `https://i.ytimg.com/vi/${vr.videoId}/hqdefault.jpg`
+			const safeThumb = isValidPublicHttpUrl(bestThumb)
+				? bestThumb
+				: `https://i.ytimg.com/vi/${vr.videoId}/hqdefault.jpg`
+
+			results.push({
+				id: vr.videoId,
+				title,
+				channel: channel || 'YouTube Live',
+				thumbnail: safeThumb,
+				viewers,
+				viewersLabel: formatViewerBadge(viewers),
+				url: `https://www.youtube.com/watch?v=${vr.videoId}`,
+			})
 		}
-		if (req.headers.range) {
-			reqHeaders.Range = req.headers.range
+	}
+
+	return results
+}
+
+async function isYouTubeVideoEmbeddable(videoId, signal) {
+	try {
+		const url = `https://www.youtube.com/oembed?url=${encodeURIComponent(
+			`https://www.youtube.com/watch?v=${videoId}`,
+		)}&format=json`
+		const resp = await fetch(url, {
+			headers: { 'User-Agent': BROWSER_STREAM_UA },
+			signal,
+		})
+		return resp.ok
+	} catch {
+		return false
+	}
+}
+
+app.get(['/api/youtube-live', '/youtube-live'], async (req, res) => {
+	const customQuery = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : ''
+	const rawCategory = String(req.query.category || 'lofi').toLowerCase()
+	const category = Object.prototype.hasOwnProperty.call(YT_LIVE_CATEGORIES, rawCategory)
+		? rawCategory
+		: 'lofi'
+
+	const cacheKey = customQuery ? `q:${customQuery.toLowerCase()}` : `cat:${category}`
+	const cached = ytLiveCache.get(cacheKey)
+	if (cached && Date.now() - cached.ts < YT_CACHE_TTL_MS) {
+		res.setHeader('Cache-Control', 'public, max-age=180')
+		return res.json({ category, query: customQuery, streams: cached.streams })
+	}
+
+	const catCfg = YT_LIVE_CATEGORIES[category]
+	const queries = customQuery
+		? [`${customQuery} music live`, customQuery]
+		: catCfg.queries
+
+	const controller = new AbortController()
+	const timeoutId = setTimeout(() => {
+		try {
+			controller.abort()
+		} catch {}
+	}, 12000)
+
+	try {
+		const settled = await Promise.allSettled(
+			queries.map(q => fetchYouTubeLiveCandidates(q, controller.signal)),
+		)
+		const seen = new Set()
+		let merged = []
+		for (const s of settled) {
+			if (s.status !== 'fulfilled') continue
+			for (const item of s.value) {
+				if (seen.has(item.id)) continue
+				seen.add(item.id)
+				merged.push(item)
+			}
 		}
 
-		const { response, finalUrl } = await fetchWithSafeRedirects(
-			targetUrl,
-			reqHeaders,
-			controller.signal,
+		// Filter & rank by genre relevance before live viewer count
+		if (!customQuery && catCfg) {
+			const withoutExcluded = merged.filter(
+				item => !catCfg.exclude.test(`${item.title} ${item.channel}`),
+			)
+			if (withoutExcluded.length >= 6) merged = withoutExcluded
+			merged.sort((a, b) => {
+				const relA = catCfg.match.test(`${a.title} ${a.channel}`) ? 1 : 0
+				const relB = catCfg.match.test(`${b.title} ${b.channel}`) ? 1 : 0
+				if (category === 'future_garage') {
+					const exactA = /future\s*garage|chillstep/i.test(`${a.title} ${a.channel}`) ? 2 : relA
+					const exactB = /future\s*garage|chillstep/i.test(`${b.title} ${b.channel}`) ? 2 : relB
+					if (exactB !== exactA) return exactB - exactA
+				} else if (relB !== relA) {
+					return relB - relA
+				}
+				return (b.viewers || 0) - (a.viewers || 0)
+			})
+		} else {
+			merged.sort((a, b) => (b.viewers || 0) - (a.viewers || 0))
+		}
+
+		const pool = merged.slice(0, 26)
+
+		// Verify embeddability in parallel via oEmbed so unplayable streams are filtered out
+		const embedChecks = await Promise.all(
+			pool.map(async item => ({
+				item,
+				embeddable: await isYouTubeVideoEmbeddable(item.id, controller.signal),
+			})),
 		)
 
-		if (!response.ok) {
-			if (response.body) await response.body.cancel().catch(() => {})
-			return res.status(response.status).send('HLS upstream error')
-		}
+		const streams = embedChecks
+			.filter(x => x.embeddable)
+			.map(x => ({ ...x.item, category }))
+			.slice(0, 20)
 
-		const contentType = (response.headers.get('content-type') || '').toLowerCase()
-		const looksLikeManifest =
-			contentType.includes('mpegurl') ||
-			contentType.includes('x-mpegurl') ||
-			/\.m3u8(\?|$)/i.test(finalUrl)
-
-		res.setHeader('Access-Control-Allow-Origin', '*')
-		res.setHeader('Cache-Control', 'no-store, no-transform')
-		res.setHeader('X-Accel-Buffering', 'no')
-
-		if (looksLikeManifest) {
-			const text = await response.text()
-			if (text.trimStart().startsWith('#EXTM3U')) {
-				const rewritten = rewriteHlsPlaylist(text, finalUrl)
-				res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8')
-				return res.status(200).send(rewritten)
-			}
-			res.setHeader('Content-Type', contentType || 'text/plain; charset=utf-8')
-			return res.status(200).send(text)
-		}
-
-		res.status(response.status)
-		res.setHeader('Content-Type', contentType || 'video/mp2t')
-		const contentLength = response.headers.get('content-length')
-		if (contentLength) res.setHeader('Content-Length', contentLength)
-		const contentRange = response.headers.get('content-range')
-		if (contentRange) res.setHeader('Content-Range', contentRange)
-		const acceptRanges = response.headers.get('accept-ranges')
-		if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges)
-
-		if (response.body) {
-			const stream = Readable.fromWeb(response.body)
-			res.on('close', () => {
-				if (!res.writableEnded && !stream.destroyed) {
-					try {
-						stream.destroy()
-					} catch {}
-				}
-			})
-			stream.on('error', () => {
-				if (!res.writableEnded) {
-					try {
-						res.end()
-					} catch {}
-				}
-			})
-			stream.pipe(res)
-		} else {
-			res.status(502).send('Empty HLS body')
-		}
+		ytLiveCache.set(cacheKey, { ts: Date.now(), streams })
+		res.setHeader('Cache-Control', 'public, max-age=180')
+		return res.json({ category, query: customQuery, streams })
 	} catch (err) {
-		if (!res.headersSent) {
-			res.status(502).send(`HLS proxy failed: ${err.message}`)
-		}
+		return res.status(502).json({ error: `Failed to load YouTube streams: ${err.message}` })
 	} finally {
 		clearTimeout(timeoutId)
 	}

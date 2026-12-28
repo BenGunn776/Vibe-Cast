@@ -4647,8 +4647,8 @@ miniPlayBtn.addEventListener('click', e => {
 })
 
 mainPlayTrigger.addEventListener('click', () => {
-	if (window.__vibeTv && document.body.getAttribute('data-media-mode') === 'tv') {
-		window.__vibeTv.togglePlay()
+	if (window.__vibeYt && document.body.getAttribute('data-media-mode') === 'yt') {
+		window.__vibeYt.togglePlay()
 		animatePress(mainPlayTrigger)
 		return
 	}
@@ -4669,8 +4669,8 @@ bannerLikeBtn.addEventListener('click', e => {
 })
 
 mainHeartBtn.addEventListener('click', () => {
-	if (window.__vibeTv && document.body.getAttribute('data-media-mode') === 'tv') {
-		window.__vibeTv.toggleFavorite()
+	if (window.__vibeYt && document.body.getAttribute('data-media-mode') === 'yt') {
+		window.__vibeYt.toggleFavorite()
 		animatePress(mainHeartBtn)
 		return
 	}
@@ -4685,8 +4685,8 @@ bannerShareBtn.addEventListener('click', e => {
 })
 
 mainNextBtn.addEventListener('click', e => {
-	if (window.__vibeTv && document.body.getAttribute('data-media-mode') === 'tv') {
-		window.__vibeTv.next()
+	if (window.__vibeYt && document.body.getAttribute('data-media-mode') === 'yt') {
+		window.__vibeYt.next()
 		animatePress(e.currentTarget)
 		return
 	}
@@ -4695,8 +4695,8 @@ mainNextBtn.addEventListener('click', e => {
 })
 
 mainPrevBtn.addEventListener('click', e => {
-	if (window.__vibeTv && document.body.getAttribute('data-media-mode') === 'tv') {
-		window.__vibeTv.prev()
+	if (window.__vibeYt && document.body.getAttribute('data-media-mode') === 'yt') {
+		window.__vibeYt.prev()
 		animatePress(e.currentTarget)
 		return
 	}
@@ -4720,8 +4720,8 @@ volumeSlider.addEventListener('input', e => {
 	const val = e.target.value
 	audio.volume = val
 	userTargetVolume = parseFloat(val)
-	if (window.__vibeTv && typeof window.__vibeTv.setVolume === 'function') {
-		window.__vibeTv.setVolume(userTargetVolume)
+	if (window.__vibeYt && typeof window.__vibeYt.setVolume === 'function') {
+		window.__vibeYt.setVolume(userTargetVolume)
 	}
 	volumeLabel.innerText = `Громкость: ${Math.round(val * 100)}%`
 	updateSliderBackground(val)
@@ -5893,164 +5893,300 @@ setTimeout(hideAppSplashScreen, 3500)
 	})
 
 	// =========================================================
-	// Live TV Mode Controller (iptv-org HLS channels)
+	// Live YouTube Music Mode Controller (IFrame Player API)
 	// =========================================================
-	const TV_CATEGORY_TITLES = {
-		ru: 'ТВ · Все (RU)',
-		music: 'ТВ · Музыка',
-		news: 'ТВ · Новости',
-		movies: 'ТВ · Кино',
-		entertainment: 'ТВ · Развлечения',
-		documentary: 'ТВ · Познавательные',
-		animation: 'ТВ · Мультфильмы',
-		favorites: 'ТВ · Избранное',
+	const YT_CATEGORY_TITLES = {
+		lofi: 'YouTube · Lo-Fi',
+		future_garage: 'YouTube · Future Garage',
+		deep_house: 'YouTube · Deep House',
+		chill: 'YouTube · Chillout',
+		ambient: 'YouTube · Ambient',
+		jazz: 'YouTube · Jazz',
+		synthwave: 'YouTube · Synthwave',
+		favorites: 'YouTube · Избранное',
 	}
-	const TV_FAVORITES_KEY = 'vibe_tv_favorites'
+	const YT_FAVORITES_KEY = 'vibe_yt_favorites'
 
 	const modeSwitchBtns = document.querySelectorAll('[data-drawer-mode]')
 	const drawerRadioPanel = document.getElementById('jp-drawer-radio-panel')
-	const drawerTvPanel = document.getElementById('jp-drawer-tv-panel')
-	const drawerTvItems = document.querySelectorAll('.jp-drawer-tv-item[data-tv-category]')
-	const tvTabs = document.querySelectorAll('.jp-tv-tab[data-tv-tab]')
-	const tvCatalogSection = document.getElementById('jp-tv-catalog-section')
-	const tvHeading = document.getElementById('jp-tv-heading')
-	const tvCountEl = document.getElementById('jp-tv-count')
-	const tvSearchInput = document.getElementById('jp-tv-search-input')
-	const tvLoader = document.getElementById('jp-tv-loader')
-	const tvList = document.getElementById('jp-tv-list')
+	const drawerYtPanel = document.getElementById('jp-drawer-yt-panel')
+	const drawerYtItems = document.querySelectorAll('.jp-drawer-yt-item[data-yt-category]')
+	const ytTabs = document.querySelectorAll('.jp-yt-tab[data-yt-tab]')
+	const ytCatalogSection = document.getElementById('jp-yt-catalog-section')
+	const ytHeading = document.getElementById('jp-yt-heading')
+	const ytCountEl = document.getElementById('jp-yt-count')
+	const ytSearchInput = document.getElementById('jp-yt-search-input')
+	const ytSearchGoBtn = document.getElementById('jp-yt-search-go-btn')
+	const ytLoader = document.getElementById('jp-yt-loader')
+	const ytList = document.getElementById('jp-yt-list')
 	const backToRadioBtn = document.getElementById('jp-back-to-radio-btn')
 
-	const tvStage = document.getElementById('jp-tv-stage')
-	const tvVideo = document.getElementById('jp-tv-video')
-	const tvQuality = document.getElementById('jp-tv-quality')
-	const tvFullscreenBtn = document.getElementById('jp-tv-fullscreen-btn')
-	const tvStatus = document.getElementById('jp-tv-status')
-	const tvStatusSpinner = document.getElementById('jp-tv-status-spinner')
-	const tvStatusText = document.getElementById('jp-tv-status-text')
-	const tvRetryBtn = document.getElementById('jp-tv-retry-btn')
-	const tvActiveLogo = document.getElementById('jp-tv-active-logo')
-	const tvActiveName = document.getElementById('jp-tv-active-name')
-	const tvActiveGroup = document.getElementById('jp-tv-active-group')
+	const ytStage = document.getElementById('jp-yt-stage')
+	const ytPlayerSlot = document.getElementById('jp-yt-player-slot')
+	const ytStatus = document.getElementById('jp-yt-status')
+	const ytStatusSpinner = document.getElementById('jp-yt-status-spinner')
+	const ytStatusText = document.getElementById('jp-yt-status-text')
+	const ytNextFallbackBtn = document.getElementById('jp-yt-next-fallback-btn')
+	const ytOpenExtBtn = document.getElementById('jp-yt-open-ext-btn')
 
 	let mediaMode = 'radio'
-	let activeTvCategory = 'ru'
-	let tvChannels = []
-	let activeTvChannel = null
-	let tvPlaying = false
-	let tvHlsInstance = null
-	let tvLoadToken = 0
-	const tvCategoryCache = new Map()
+	let activeYtCategory = 'lofi'
+	let activeYtQuery = ''
+	let ytStreams = []
+	let activeYtStream = null
+	let ytPlaying = false
+	let ytPlayer = null
+	let ytPlayerReady = false
+	let pendingYtVideoId = null
+	let ytLoadToken = 0
+	const ytCategoryCache = new Map()
 
-	function loadTvFavorites() {
+	function loadYtFavorites() {
 		try {
-			const raw = localStorage.getItem(TV_FAVORITES_KEY)
+			const raw = localStorage.getItem(YT_FAVORITES_KEY)
 			const parsed = raw ? JSON.parse(raw) : []
-			return Array.isArray(parsed) ? parsed.filter(ch => ch && ch.url) : []
+			return Array.isArray(parsed) ? parsed.filter(s => s && s.id) : []
 		} catch {
 			return []
 		}
 	}
 
-	function saveTvFavorites(list) {
+	function saveYtFavorites(list) {
 		try {
-			localStorage.setItem(TV_FAVORITES_KEY, JSON.stringify(list))
+			localStorage.setItem(YT_FAVORITES_KEY, JSON.stringify(list))
 		} catch {}
 	}
 
-	function isTvFavorite(channel) {
-		if (!channel || !channel.url) return false
-		return loadTvFavorites().some(item => item.url === channel.url)
+	function isYtFavorite(stream) {
+		if (!stream || !stream.id) return false
+		return loadYtFavorites().some(item => item.id === stream.id)
 	}
 
 	function setDrawerPanel(mode) {
-		const isTv = mode === 'tv'
+		const isYt = mode === 'yt'
 		modeSwitchBtns.forEach(btn => {
-			const active = btn.getAttribute('data-drawer-mode') === (isTv ? 'tv' : 'radio')
+			const active = btn.getAttribute('data-drawer-mode') === (isYt ? 'yt' : 'radio')
 			btn.classList.toggle('active', active)
 			btn.setAttribute('aria-selected', active ? 'true' : 'false')
 		})
-		if (drawerRadioPanel) drawerRadioPanel.classList.toggle('hidden', isTv)
-		if (drawerTvPanel) drawerTvPanel.classList.toggle('hidden', !isTv)
+		if (drawerRadioPanel) drawerRadioPanel.classList.toggle('hidden', isYt)
+		if (drawerYtPanel) drawerYtPanel.classList.toggle('hidden', !isYt)
 	}
 
-	function setTvStatus(message, { loading = false, showRetry = false } = {}) {
-		if (!tvStatus) return
+	function setYtStatus(message, { loading = false, showNext = false, extUrl = '' } = {}) {
+		if (!ytStatus) return
 		if (!message) {
-			tvStatus.classList.add('hidden')
+			ytStatus.classList.add('hidden')
 			return
 		}
-		tvStatus.classList.remove('hidden')
-		if (tvStatusText) tvStatusText.textContent = message
-		if (tvStatusSpinner) tvStatusSpinner.classList.toggle('hidden', !loading)
-		if (tvRetryBtn) tvRetryBtn.classList.toggle('hidden', !showRetry)
+		ytStatus.classList.remove('hidden')
+		if (ytStatusText) ytStatusText.textContent = message
+		if (ytStatusSpinner) ytStatusSpinner.classList.toggle('hidden', !loading)
+		if (ytNextFallbackBtn) ytNextFallbackBtn.classList.toggle('hidden', !showNext)
+		if (ytOpenExtBtn) {
+			if (extUrl && /^https:\/\/www\.youtube\.com\/watch\?v=/.test(extUrl)) {
+				ytOpenExtBtn.href = extUrl
+				ytOpenExtBtn.classList.remove('hidden')
+			} else {
+				ytOpenExtBtn.classList.add('hidden')
+			}
+		}
 	}
 
-	function destroyTvHls() {
-		if (tvHlsInstance) {
-			try {
-				tvHlsInstance.destroy()
-			} catch {}
-			tvHlsInstance = null
-		}
-		if (tvVideo) {
-			try {
-				tvVideo.pause()
-				tvVideo.removeAttribute('src')
-				tvVideo.load()
-			} catch {}
-		}
-		tvPlaying = false
+	function getTargetVolumePercent() {
+		const raw = volumeSlider ? parseFloat(volumeSlider.value) : 0.6
+		const clamped = Number.isFinite(raw) ? Math.max(0, Math.min(1, raw)) : 0.6
+		return Math.round(clamped * 100)
 	}
 
-	function syncTvTransportUI() {
-		if (mediaMode !== 'tv') return
+	function syncYtTransportUI() {
+		if (mediaMode !== 'yt') return
 		if (mainPlayBtn) {
-			mainPlayBtn.className = tvPlaying
+			mainPlayBtn.className = ytPlaying
 				? 'fa-solid fa-pause main-play-icon'
 				: 'fa-solid fa-play main-play-icon'
 		}
 		if (mainHeartIcon) {
-			const fav = isTvFavorite(activeTvChannel)
+			const fav = isYtFavorite(activeYtStream)
 			mainHeartIcon.className = fav
 				? 'fa-solid fa-heart heart-icon liked-heart'
 				: 'fa-regular fa-heart heart-icon'
 		}
-		if (tvList) {
-			tvList.querySelectorAll('li[data-tv-url]').forEach(li => {
-				const isCurrent = Boolean(activeTvChannel && li.getAttribute('data-tv-url') === activeTvChannel.url)
+		if (ytList) {
+			ytList.querySelectorAll('li[data-yt-id]').forEach(li => {
+				const isCurrent = Boolean(activeYtStream && li.getAttribute('data-yt-id') === activeYtStream.id)
 				li.classList.toggle('active-station', isCurrent)
-				li.classList.toggle('is-playing', isCurrent && tvPlaying)
+				li.classList.toggle('is-playing', isCurrent && ytPlaying)
 			})
 		}
 	}
 
+	let ytIframe = null
+	let ytIframeVideoId = ''
+	let ytAutoSkipCount = 0
+
+	function buildYtEmbedUrl(videoId, autoplay = true) {
+		const params = new URLSearchParams({
+			autoplay: autoplay ? '1' : '0',
+			playsinline: '1',
+			rel: '0',
+			modestbranding: '1',
+			iv_load_policy: '3',
+			enablejsapi: '1',
+		})
+		return `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`
+	}
+
+	function sendYtCommand(func, args = []) {
+		if (!ytIframe || !ytIframe.contentWindow) return false
+		try {
+			ytIframe.contentWindow.postMessage(
+				JSON.stringify({ event: 'command', func, args }),
+				'*',
+			)
+			return true
+		} catch {
+			return false
+		}
+	}
+
+	function mountYtIframe(videoId, autoplay = true) {
+		if (!ytPlayerSlot || !videoId) return
+		const src = buildYtEmbedUrl(videoId, autoplay)
+
+		if (!ytIframe) {
+			const iframe = document.createElement('iframe')
+			iframe.id = 'jp-yt-iframe-target'
+			iframe.title = 'YouTube Live Music Player'
+			iframe.setAttribute(
+				'allow',
+				'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen',
+			)
+			iframe.setAttribute('allowfullscreen', '')
+			iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
+			iframe.setAttribute('frameborder', '0')
+			iframe.style.width = '100%'
+			iframe.style.height = '100%'
+			iframe.style.border = '0'
+			iframe.addEventListener('load', () => {
+				try {
+					iframe.contentWindow.postMessage(
+						JSON.stringify({ event: 'listening', id: 'jp-yt-iframe-target' }),
+						'*',
+					)
+				} catch {}
+				setTimeout(() => {
+					sendYtCommand('setVolume', [getTargetVolumePercent()])
+					if (autoplay) sendYtCommand('playVideo', [])
+				}, 400)
+			})
+			ytPlayerSlot.innerHTML = ''
+			ytPlayerSlot.appendChild(iframe)
+			ytIframe = iframe
+		}
+
+		ytIframeVideoId = videoId
+		ytIframe.src = src
+		ytPlayerReady = true
+	}
+
+	// Listen to YouTube embed postMessage state/error updates
+	window.addEventListener('message', event => {
+		if (!ytIframe || !event || event.source !== ytIframe.contentWindow) return
+		let msg = event.data
+		if (typeof msg === 'string') {
+			try {
+				msg = JSON.parse(msg)
+			} catch {
+				return
+			}
+		}
+		if (!msg || typeof msg !== 'object') return
+
+		if (msg.event === 'infoDelivery' && msg.info && typeof msg.info.playerState === 'number') {
+			const st = msg.info.playerState
+			if (st === 1) {
+				ytAutoSkipCount = 0
+				setYtStatus('')
+				ytPlaying = true
+				syncYtTransportUI()
+			} else if (st === 2 || st === 0) {
+				ytPlaying = false
+				syncYtTransportUI()
+			}
+		} else if (msg.event === 'onStateChange' && typeof msg.info === 'number') {
+			if (msg.info === 1) {
+				ytAutoSkipCount = 0
+				setYtStatus('')
+				ytPlaying = true
+				syncYtTransportUI()
+			} else if (msg.info === 2 || msg.info === 0) {
+				ytPlaying = false
+				syncYtTransportUI()
+			}
+		} else if (msg.event === 'onError') {
+			ytPlaying = false
+			const errCode = Number(msg.info)
+			const canSkip = ytStreams.length > 1 && ytAutoSkipCount < 3
+			if (canSkip && [100, 101, 150, 153].includes(errCode)) {
+				ytAutoSkipCount++
+				stepYtStream(1)
+				return
+			}
+			setYtStatus('Этот эфир недоступен для встраивания', {
+				showNext: true,
+				extUrl: activeYtStream ? activeYtStream.url : '',
+			})
+			syncYtTransportUI()
+		}
+	})
+
+	function ensureYtPlayer(initialVideoId) {
+		if (!initialVideoId) return
+		mountYtIframe(initialVideoId, true)
+	}
+
+	function pauseYtPlayback() {
+		if (ytIframe) {
+			sendYtCommand('pauseVideo', [])
+		}
+		ytPlaying = false
+	}
+
 	function setMediaMode(nextMode) {
-		const normalized = nextMode === 'tv' ? 'tv' : 'radio'
+		const normalized = nextMode === 'yt' ? 'yt' : 'radio'
 		mediaMode = normalized
 		body.setAttribute('data-media-mode', normalized)
 		setDrawerPanel(normalized)
 
-		if (normalized === 'tv') {
+		if (normalized === 'yt') {
 			if (isPlaying && typeof stopAudio === 'function') {
 				stopAudio()
 			}
-			if (tvStage) tvStage.classList.remove('hidden')
-			if (tvCatalogSection) tvCatalogSection.classList.remove('hidden')
+			if (ytStage) ytStage.classList.remove('hidden')
+			if (ytCatalogSection) ytCatalogSection.classList.remove('hidden')
 			if (settingsSection) settingsSection.classList.add('hidden')
 			if (body.getAttribute('data-jp-view') === 'settings') {
 				body.setAttribute('data-jp-view', 'home')
 				navBtns.forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-nav') === 'home'))
 			}
 			if (headerTitle) {
-				headerTitle.textContent = TV_CATEGORY_TITLES[activeTvCategory] || 'ТВ каналы'
+				headerTitle.textContent = activeYtQuery
+					? `YouTube · ${activeYtQuery}`
+					: YT_CATEGORY_TITLES[activeYtCategory] || 'YouTube Live'
 			}
-			syncTvTransportUI()
+			if (!activeYtStream) {
+				setYtStatus('Выберите эфир из списка ниже', { loading: false })
+			} else {
+				setYtStatus('')
+			}
+			syncYtTransportUI()
 		} else {
-			destroyTvHls()
-			setTvStatus('')
-			if (tvStage) tvStage.classList.add('hidden')
-			if (tvCatalogSection) tvCatalogSection.classList.add('hidden')
-			const activeTab = document.querySelector('.tab-btn:not(.jp-tv-tab).active')
+			pauseYtPlayback()
+			setYtStatus('')
+			if (ytStage) ytStage.classList.add('hidden')
+			if (ytCatalogSection) ytCatalogSection.classList.add('hidden')
+			const activeTab = document.querySelector('.tab-btn:not(.jp-yt-tab).active')
 			const currentG = activeTab ? activeTab.getAttribute('data-genre') : 'lofi'
 			syncHeaderAndDrawer(currentG || 'lofi')
 			if (typeof updateUIState === 'function') updateUIState(isPlaying)
@@ -6058,146 +6194,44 @@ setTimeout(hideAppSplashScreen, 3500)
 		}
 	}
 
-	function playTvChannel(channel, useProxy = false) {
-		if (!channel || !channel.url || !tvVideo) return
-		activeTvChannel = channel
-		if (mediaMode !== 'tv') setMediaMode('tv')
-
+	function playYtStream(stream) {
+		if (!stream || !stream.id) return
+		activeYtStream = stream
+		if (mediaMode !== 'yt') setMediaMode('yt')
 		if (isPlaying && typeof stopAudio === 'function') stopAudio()
-		destroyTvHls()
 
-		if (tvActiveName) tvActiveName.textContent = channel.name || 'ТВ канал'
-		if (tvActiveGroup) tvActiveGroup.textContent = channel.group || 'Прямой эфир'
-		if (tvQuality) tvQuality.textContent = channel.quality || 'LIVE'
-		if (tvActiveLogo) {
-			if (channel.logo) {
-				const safeLogo = channel.logo.startsWith('http://')
-					? `/api/proxy-image?url=${encodeURIComponent(channel.logo)}`
-					: channel.logo
-				tvActiveLogo.src = safeLogo
-				tvActiveLogo.alt = channel.name || ''
-				tvActiveLogo.classList.remove('hidden')
-				tvActiveLogo.onerror = () => tvActiveLogo.classList.add('hidden')
-			} else {
-				tvActiveLogo.classList.add('hidden')
-			}
-		}
-
-		const shouldProxy =
-			useProxy ||
-			channel.url.startsWith('http://') ||
-			(location.protocol === 'https:' && !channel.url.startsWith('https://'))
-		const streamSrc = shouldProxy
-			? `/api/proxy-hls?url=${encodeURIComponent(channel.url)}`
-			: channel.url
-
-		const startVolume = volumeSlider ? parseFloat(volumeSlider.value) : 0.6
-		tvVideo.volume = Number.isFinite(startVolume) ? Math.max(0, Math.min(1, startVolume)) : 0.6
-		tvVideo.muted = false
-
-		setTvStatus('Подключаем эфир...', { loading: true })
-		syncTvTransportUI()
-
-		if (window.Hls && window.Hls.isSupported()) {
-			const hls = new window.Hls({
-				enableWorker: true,
-				lowLatencyMode: true,
-				backBufferLength: 30,
-				maxBufferLength: 20,
-				manifestLoadingTimeOut: 12000,
-				levelLoadingTimeOut: 12000,
-				fragLoadingTimeOut: 12000,
-			})
-			tvHlsInstance = hls
-			hls.loadSource(streamSrc)
-			hls.attachMedia(tvVideo)
-
-			hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-				if (tvHlsInstance !== hls) return
-				setTvStatus('')
-				tvVideo.play().then(() => {
-					tvPlaying = true
-					syncTvTransportUI()
-				}).catch(() => {
-					tvPlaying = false
-					setTvStatus('Нажмите Play для запуска', { showRetry: false })
-					syncTvTransportUI()
-				})
-			})
-
-			hls.on(window.Hls.Events.LEVEL_LOADED, (_evt, data) => {
-				if (tvHlsInstance !== hls || !tvQuality) return
-				const curLevel = hls.levels && hls.levels[hls.currentLevel >= 0 ? hls.currentLevel : 0]
-				if (curLevel && curLevel.height) {
-					tvQuality.textContent = `${curLevel.height}P`
-				} else if (data && data.details && data.details.live) {
-					tvQuality.textContent = channel.quality || 'LIVE'
-				}
-			})
-
-			hls.on(window.Hls.Events.ERROR, (_evt, data) => {
-				if (tvHlsInstance !== hls) return
-				if (data && data.fatal) {
-					if (!shouldProxy && data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
-						playTvChannel(channel, true)
-						return
-					}
-					if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
-						try {
-							hls.recoverMediaError()
-							return
-						} catch {}
-					}
-					tvPlaying = false
-					setTvStatus('Канал временно недоступен', { showRetry: true })
-					syncTvTransportUI()
-				}
-			})
-		} else if (tvVideo.canPlayType('application/vnd.apple.mpegurl')) {
-			tvVideo.src = streamSrc
-			tvVideo.play().then(() => {
-				setTvStatus('')
-				tvPlaying = true
-				syncTvTransportUI()
-			}).catch(() => {
-				if (!shouldProxy) {
-					playTvChannel(channel, true)
-					return
-				}
-				tvPlaying = false
-				setTvStatus('Канал временно недоступен', { showRetry: true })
-				syncTvTransportUI()
-			})
-		} else {
-			setTvStatus('HLS не поддерживается в этом браузере', { showRetry: false })
-		}
+		// Hide overlay immediately so the native YouTube player is always visible & clickable
+		setYtStatus('')
+		ytPlaying = true
+		ensureYtPlayer(stream.id)
+		syncYtTransportUI()
 	}
 
-	function toggleTvFavorite(channel) {
-		const target = channel || activeTvChannel
-		if (!target || !target.url) return
-		const list = loadTvFavorites()
-		const idx = list.findIndex(item => item.url === target.url)
+	function toggleYtFavorite(stream) {
+		const target = stream || activeYtStream
+		if (!target || !target.id) return
+		const list = loadYtFavorites()
+		const idx = list.findIndex(item => item.id === target.id)
 		if (idx >= 0) {
 			list.splice(idx, 1)
 		} else {
 			list.unshift({
-				id: target.id || target.url,
-				name: target.name || 'ТВ канал',
-				logo: target.logo || '',
-				group: target.group || 'ТВ',
-				quality: target.quality || '',
-				url: target.url,
+				id: target.id,
+				title: target.title || 'YouTube Live',
+				channel: target.channel || 'YouTube',
+				thumbnail: target.thumbnail || `https://i.ytimg.com/vi/${target.id}/hqdefault.jpg`,
+				viewersLabel: target.viewersLabel || '',
+				url: target.url || `https://www.youtube.com/watch?v=${target.id}`,
 			})
 		}
-		saveTvFavorites(list)
-		if (activeTvCategory === 'favorites') {
-			tvChannels = list
-			renderTvList()
-		} else if (tvList) {
-			tvList.querySelectorAll('li[data-tv-url]').forEach(li => {
-				if (li.getAttribute('data-tv-url') === target.url) {
-					const favBtn = li.querySelector('.jp-tv-fav-btn')
+		saveYtFavorites(list)
+		if (activeYtCategory === 'favorites' && !activeYtQuery) {
+			ytStreams = list
+			renderYtList()
+		} else if (ytList) {
+			ytList.querySelectorAll('li[data-yt-id]').forEach(li => {
+				if (li.getAttribute('data-yt-id') === target.id) {
+					const favBtn = li.querySelector('.jp-yt-fav-btn')
 					if (favBtn) {
 						const nowFav = idx < 0
 						favBtn.classList.toggle('is-fav', nowFav)
@@ -6207,72 +6241,64 @@ setTimeout(hideAppSplashScreen, 3500)
 				}
 			})
 		}
-		syncTvTransportUI()
+		syncYtTransportUI()
 	}
 
-	function renderTvList() {
-		if (!tvList) return
-		const q = tvSearchInput ? tvSearchInput.value.trim().toLowerCase() : ''
-		const favUrls = new Set(loadTvFavorites().map(item => item.url))
-		const filtered = tvChannels.filter(ch => {
+	function renderYtList() {
+		if (!ytList) return
+		const q = ytSearchInput && !activeYtQuery ? ytSearchInput.value.trim().toLowerCase() : ''
+		const favIds = new Set(loadYtFavorites().map(item => item.id))
+		const filtered = ytStreams.filter(item => {
 			if (!q) return true
 			return (
-				(ch.name || '').toLowerCase().includes(q) ||
-				(ch.group || '').toLowerCase().includes(q)
+				(item.title || '').toLowerCase().includes(q) ||
+				(item.channel || '').toLowerCase().includes(q)
 			)
 		})
 
-		if (tvCountEl) tvCountEl.textContent = String(filtered.length)
-		tvList.innerHTML = ''
+		if (ytCountEl) ytCountEl.textContent = String(filtered.length)
+		ytList.innerHTML = ''
 
 		if (!filtered.length) {
 			const emptyLi = document.createElement('li')
 			emptyLi.className = 'empty-msg'
 			emptyLi.textContent =
-				activeTvCategory === 'favorites'
-					? 'В избранном ТВ пока пусто'
-					: 'Каналы не найдены'
-			tvList.appendChild(emptyLi)
+				activeYtCategory === 'favorites' && !activeYtQuery
+					? 'В избранном YouTube пока пусто'
+					: 'Прямые эфиры не найдены'
+			ytList.appendChild(emptyLi)
 			return
 		}
 
-		filtered.forEach(ch => {
+		filtered.forEach(item => {
 			const li = document.createElement('li')
-			li.setAttribute('data-tv-url', ch.url)
-			const isCurrent = Boolean(activeTvChannel && activeTvChannel.url === ch.url)
+			li.setAttribute('data-yt-id', item.id)
+			const isCurrent = Boolean(activeYtStream && activeYtStream.id === item.id)
 			if (isCurrent) li.classList.add('active-station')
-			if (isCurrent && tvPlaying) li.classList.add('is-playing')
+			if (isCurrent && ytPlaying) li.classList.add('is-playing')
 
-			const safeName = typeof escapeForHtml === 'function' ? escapeForHtml(ch.name) : ch.name
-			const safeGroup = typeof escapeForHtml === 'function' ? escapeForHtml(ch.group || 'ТВ') : (ch.group || 'ТВ')
-			const safeQuality = typeof escapeForHtml === 'function' ? escapeForHtml(ch.quality || '') : (ch.quality || '')
-			const isFav = favUrls.has(ch.url)
-			const logoSrc = ch.logo
-				? ch.logo.startsWith('http://')
-					? `/api/proxy-image?url=${encodeURIComponent(ch.logo)}`
-					: ch.logo
-				: ''
-
-			const safeLogoSrc = logoSrc
-				? typeof escapeForHtml === 'function'
-					? escapeForHtml(logoSrc)
-					: logoSrc
-				: ''
+			const safeTitle = typeof escapeForHtml === 'function' ? escapeForHtml(item.title) : item.title
+			const safeChannel = typeof escapeForHtml === 'function' ? escapeForHtml(item.channel || 'YouTube') : (item.channel || 'YouTube')
+			const safeViewers = typeof escapeForHtml === 'function' ? escapeForHtml(item.viewersLabel || '') : (item.viewersLabel || '')
+			const rawThumb = item.thumbnail || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`
+			const safeThumb = typeof escapeForHtml === 'function' ? escapeForHtml(rawThumb) : rawThumb
+			const isFav = favIds.has(item.id)
 
 			li.innerHTML = `
-				<div class="jp-tv-row-main">
-					<div class="jp-tv-logo-box">
-						${safeLogoSrc ? `<img src="${safeLogoSrc}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : '<i class="fa-solid fa-tv" aria-hidden="true"></i>'}
+				<div class="jp-yt-row-main">
+					<div class="jp-yt-thumb-box">
+						<img src="${safeThumb}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+						<span class="jp-yt-live-dot" aria-hidden="true"></span>
 					</div>
 					<div class="li-info">
-						<div class="li-title">${safeName}</div>
-						<div class="li-meta">${safeGroup}</div>
+						<div class="li-title">${safeTitle}</div>
+						<div class="li-meta">${safeChannel}</div>
 					</div>
 				</div>
-				<div class="jp-tv-row-right">
-					${safeQuality ? `<span class="jp-tv-row-badge">${safeQuality}</span>` : ''}
+				<div class="jp-yt-row-right">
+					${safeViewers ? `<span class="jp-yt-viewers-badge"><i class="fa-solid fa-eye" aria-hidden="true"></i>${safeViewers}</span>` : ''}
 					<span class="li-playing-indicator" aria-hidden="true"><span></span><span></span><span></span></span>
-					<button type="button" class="jp-tv-fav-btn ${isFav ? 'is-fav' : ''}" aria-label="Избранное ТВ">
+					<button type="button" class="jp-yt-fav-btn ${isFav ? 'is-fav' : ''}" aria-label="Избранное YouTube">
 						<i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
 					</button>
 				</div>
@@ -6282,159 +6308,136 @@ setTimeout(hideAppSplashScreen, 3500)
 			if (img) {
 				img.addEventListener('error', () => {
 					const box = img.parentElement
-					if (box) box.innerHTML = '<i class="fa-solid fa-tv" aria-hidden="true"></i>'
+					if (box) box.innerHTML = '<i class="fa-brands fa-youtube" aria-hidden="true"></i>'
 				})
 			}
 
-			const favBtn = li.querySelector('.jp-tv-fav-btn')
+			const favBtn = li.querySelector('.jp-yt-fav-btn')
 			if (favBtn) {
 				favBtn.addEventListener('click', e => {
 					e.stopPropagation()
-					toggleTvFavorite(ch)
+					toggleYtFavorite(item)
 				})
 			}
 
-			li.addEventListener('click', () => playTvChannel(ch, false))
-			tvList.appendChild(li)
+			li.addEventListener('click', () => playYtStream(item))
+			ytList.appendChild(li)
 		})
 	}
 
-	async function loadTvCategory(category) {
-		const cat = category || 'ru'
-		activeTvCategory = cat
-		const token = ++tvLoadToken
+	async function loadYtCategory(category, customQuery = '') {
+		const cat = category || 'lofi'
+		const q = String(customQuery || '').trim()
+		activeYtCategory = cat
+		activeYtQuery = q
+		const token = ++ytLoadToken
 
-		drawerTvItems.forEach(btn => {
-			btn.classList.toggle('active', btn.getAttribute('data-tv-category') === cat)
+		drawerYtItems.forEach(btn => {
+			btn.classList.toggle('active', !q && btn.getAttribute('data-yt-category') === cat)
 		})
-		tvTabs.forEach(btn => {
-			btn.classList.toggle('active', btn.getAttribute('data-tv-tab') === cat)
+		ytTabs.forEach(btn => {
+			btn.classList.toggle('active', !q && btn.getAttribute('data-yt-tab') === cat)
 		})
-		if (tvHeading) {
-			tvHeading.textContent = (TV_CATEGORY_TITLES[cat] || 'ТВ каналы').replace(/^ТВ ·\s*/, 'ТВ · ')
+		if (ytHeading) {
+			ytHeading.textContent = q
+				? `Поиск · ${q}`
+				: YT_CATEGORY_TITLES[cat] || 'YouTube Live'
 		}
-		if (mediaMode === 'tv' && headerTitle) {
-			headerTitle.textContent = TV_CATEGORY_TITLES[cat] || 'ТВ каналы'
+		if (mediaMode === 'yt' && headerTitle) {
+			headerTitle.textContent = q
+				? `YouTube · ${q}`
+				: YT_CATEGORY_TITLES[cat] || 'YouTube Live'
 		}
 
-		if (cat === 'favorites') {
-			if (tvLoader) tvLoader.classList.add('hidden')
-			tvChannels = loadTvFavorites()
-			renderTvList()
+		if (!q && cat === 'favorites') {
+			if (ytLoader) ytLoader.classList.add('hidden')
+			ytStreams = loadYtFavorites()
+			renderYtList()
 			return
 		}
 
-		if (tvCategoryCache.has(cat)) {
-			if (tvLoader) tvLoader.classList.add('hidden')
-			tvChannels = tvCategoryCache.get(cat)
-			renderTvList()
+		const cacheKey = q ? `q:${q.toLowerCase()}` : `cat:${cat}`
+		if (ytCategoryCache.has(cacheKey)) {
+			if (ytLoader) ytLoader.classList.add('hidden')
+			ytStreams = ytCategoryCache.get(cacheKey)
+			renderYtList()
+			if (!activeYtStream && ytStreams.length > 0 && mediaMode === 'yt') {
+				playYtStream(ytStreams[0])
+			}
 			return
 		}
 
-		if (tvLoader) tvLoader.classList.remove('hidden')
-		if (tvList) tvList.innerHTML = ''
-		if (tvCountEl) tvCountEl.textContent = '...'
+		if (ytLoader) ytLoader.classList.remove('hidden')
+		if (ytList) ytList.innerHTML = ''
+		if (ytCountEl) ytCountEl.textContent = '...'
 
 		try {
-			const res = await fetch(`/api/tv-channels?category=${encodeURIComponent(cat)}`)
+			const apiUrl = q
+				? `/api/youtube-live?q=${encodeURIComponent(q)}`
+				: `/api/youtube-live?category=${encodeURIComponent(cat)}`
+			const res = await fetch(apiUrl)
 			if (!res.ok) throw new Error(`HTTP ${res.status}`)
 			const data = await res.json()
-			if (token !== tvLoadToken) return
-			const list = Array.isArray(data.channels) ? data.channels : []
-			tvCategoryCache.set(cat, list)
-			tvChannels = list
-			renderTvList()
+			if (token !== ytLoadToken) return
+			const list = Array.isArray(data.streams) ? data.streams : []
+			ytCategoryCache.set(cacheKey, list)
+			ytStreams = list
+			renderYtList()
+			if (!activeYtStream && ytStreams.length > 0 && mediaMode === 'yt') {
+				playYtStream(ytStreams[0])
+			}
 		} catch {
-			if (token !== tvLoadToken) return
-			tvChannels = []
-			if (tvCountEl) tvCountEl.textContent = '0'
-			if (tvList) {
-				tvList.innerHTML = '<li class="empty-msg">Не удалось загрузить список ТВ каналов</li>'
+			if (token !== ytLoadToken) return
+			ytStreams = []
+			if (ytCountEl) ytCountEl.textContent = '0'
+			if (ytList) {
+				ytList.innerHTML = '<li class="empty-msg">Не удалось загрузить прямые эфиры YouTube</li>'
 			}
 		} finally {
-			if (token === tvLoadToken && tvLoader) tvLoader.classList.add('hidden')
+			if (token === ytLoadToken && ytLoader) ytLoader.classList.add('hidden')
 		}
 	}
 
-	function toggleTvPlay() {
-		if (!tvVideo) return
-		if (!activeTvChannel) {
-			if (tvChannels.length > 0) {
-				playTvChannel(tvChannels[0], false)
+	function toggleYtPlay() {
+		if (!activeYtStream) {
+			if (ytStreams.length > 0) {
+				playYtStream(ytStreams[0])
 			}
 			return
 		}
-		if (tvVideo.paused || !tvPlaying) {
-			tvVideo.play().then(() => {
-				setTvStatus('')
-				tvPlaying = true
-				syncTvTransportUI()
-			}).catch(() => {
-				playTvChannel(activeTvChannel, false)
-			})
-		} else {
-			tvVideo.pause()
-			tvPlaying = false
-			syncTvTransportUI()
+		if (!ytIframe || !ytIframeVideoId) {
+			ensureYtPlayer(activeYtStream.id)
+			return
 		}
+		if (ytPlaying) {
+			sendYtCommand('pauseVideo', [])
+			ytPlaying = false
+		} else {
+			if (isPlaying && typeof stopAudio === 'function') stopAudio()
+			sendYtCommand('playVideo', [])
+			sendYtCommand('setVolume', [getTargetVolumePercent()])
+			ytPlaying = true
+		}
+		syncYtTransportUI()
 	}
 
-	function stepTvChannel(delta) {
-		if (!tvChannels.length) return
-		const idx = activeTvChannel
-			? tvChannels.findIndex(ch => ch.url === activeTvChannel.url)
+	function stepYtStream(delta) {
+		if (!ytStreams.length) return
+		const idx = activeYtStream
+			? ytStreams.findIndex(item => item.id === activeYtStream.id)
 			: -1
-		const nextIdx = (idx + delta + tvChannels.length) % tvChannels.length
-		playTvChannel(tvChannels[nextIdx], false)
+		const nextIdx = (idx + delta + ytStreams.length) % ytStreams.length
+		playYtStream(ytStreams[nextIdx])
 	}
 
-	// Video lifecycle listeners
-	if (tvVideo) {
-		tvVideo.addEventListener('playing', () => {
-			setTvStatus('')
-			tvPlaying = true
-			syncTvTransportUI()
-		})
-		tvVideo.addEventListener('pause', () => {
-			tvPlaying = false
-			syncTvTransportUI()
-		})
-		tvVideo.addEventListener('waiting', () => {
-			if (activeTvChannel && tvPlaying) {
-				setTvStatus('Буферизация...', { loading: true })
-			}
-		})
-		tvVideo.addEventListener('click', () => {
-			toggleTvPlay()
-		})
+	if (ytNextFallbackBtn) {
+		ytNextFallbackBtn.addEventListener('click', () => stepYtStream(1))
 	}
 
-	if (tvRetryBtn) {
-		tvRetryBtn.addEventListener('click', () => {
-			if (activeTvChannel) playTvChannel(activeTvChannel, true)
-		})
-	}
-
-	if (tvFullscreenBtn && tvVideo) {
-		tvFullscreenBtn.addEventListener('click', () => {
-			if (tvStage && tvStage.requestFullscreen) {
-				if (document.fullscreenElement) {
-					document.exitFullscreen().catch(() => {})
-				} else {
-					tvStage.requestFullscreen().catch(() => {
-						if (tvVideo.webkitEnterFullscreen) tvVideo.webkitEnterFullscreen()
-					})
-				}
-			} else if (tvVideo.webkitEnterFullscreen) {
-				tvVideo.webkitEnterFullscreen()
-			}
-		})
-	}
-
-	// Segmented Radio / TV switch inside burger drawer (keeps drawer open)
+	// Segmented Radio / YouTube switch inside burger drawer (keeps drawer open)
 	modeSwitchBtns.forEach(btn => {
 		btn.addEventListener('click', () => {
-			const target = btn.getAttribute('data-drawer-mode') === 'tv' ? 'tv' : 'radio'
+			const target = btn.getAttribute('data-drawer-mode') === 'yt' ? 'yt' : 'radio'
 			setDrawerPanel(target)
 		})
 	})
@@ -6443,32 +6446,59 @@ setTimeout(hideAppSplashScreen, 3500)
 	drawerItems.forEach(item => {
 		if (!item.hasAttribute('data-drawer-genre')) return
 		item.addEventListener('click', () => {
-			if (mediaMode === 'tv') setMediaMode('radio')
+			if (mediaMode === 'yt') setMediaMode('radio')
 		}, true)
 	})
 
-	// TV category clicks switch to TV mode and load channels
-	drawerTvItems.forEach(item => {
+	// YouTube category clicks switch to YouTube mode and load live broadcasts
+	drawerYtItems.forEach(item => {
 		item.addEventListener('click', () => {
-			const cat = item.getAttribute('data-tv-category') || 'ru'
+			const cat = item.getAttribute('data-yt-category') || 'lofi'
 			setDrawerOpen(false)
-			setMediaMode('tv')
-			if (tvSearchInput) tvSearchInput.value = ''
-			loadTvCategory(cat)
+			setMediaMode('yt')
+			if (ytSearchInput) ytSearchInput.value = ''
+			loadYtCategory(cat, '')
 			requestAnimationFrame(() => scrollToTopSmooth())
 		})
 	})
 
-	tvTabs.forEach(btn => {
+	ytTabs.forEach(btn => {
 		btn.addEventListener('click', () => {
-			const cat = btn.getAttribute('data-tv-tab') || 'ru'
-			if (tvSearchInput) tvSearchInput.value = ''
-			loadTvCategory(cat)
+			const cat = btn.getAttribute('data-yt-tab') || 'lofi'
+			if (ytSearchInput) ytSearchInput.value = ''
+			loadYtCategory(cat, '')
 		})
 	})
 
-	if (tvSearchInput) {
-		tvSearchInput.addEventListener('input', () => renderTvList())
+	const triggerYtCustomSearch = () => {
+		const q = ytSearchInput ? ytSearchInput.value.trim() : ''
+		if (!q) {
+			loadYtCategory(activeYtCategory, '')
+			return
+		}
+		loadYtCategory(activeYtCategory, q)
+	}
+
+	if (ytSearchInput) {
+		ytSearchInput.addEventListener('input', () => {
+			if (activeYtQuery) {
+				if (!ytSearchInput.value.trim()) {
+					loadYtCategory(activeYtCategory, '')
+				}
+				return
+			}
+			renderYtList()
+		})
+		ytSearchInput.addEventListener('keydown', e => {
+			if (e.key === 'Enter') {
+				e.preventDefault()
+				triggerYtCustomSearch()
+			}
+		})
+	}
+
+	if (ytSearchGoBtn) {
+		ytSearchGoBtn.addEventListener('click', triggerYtCustomSearch)
 	}
 
 	if (backToRadioBtn) {
@@ -6480,27 +6510,27 @@ setTimeout(hideAppSplashScreen, 3500)
 
 	if (headerTitle) {
 		headerTitle.addEventListener('click', () => {
-			if (mediaMode === 'tv') setMediaMode('radio')
+			if (mediaMode === 'yt') setMediaMode('radio')
 		}, true)
 	}
 
 	navBtns.forEach(btn => {
 		btn.addEventListener('click', () => {
 			const view = btn.getAttribute('data-nav')
-			if (mediaMode === 'tv' && view && view !== 'settings') {
+			if (mediaMode === 'yt' && view && view !== 'settings') {
 				setMediaMode('radio')
 			}
 		}, true)
 	})
 
-	window.__vibeTv = {
-		togglePlay: toggleTvPlay,
-		next: () => stepTvChannel(1),
-		prev: () => stepTvChannel(-1),
-		toggleFavorite: () => toggleTvFavorite(activeTvChannel),
+	window.__vibeYt = {
+		togglePlay: toggleYtPlay,
+		next: () => stepYtStream(1),
+		prev: () => stepYtStream(-1),
+		toggleFavorite: () => toggleYtFavorite(activeYtStream),
 		setVolume: val => {
-			if (tvVideo && Number.isFinite(val)) {
-				tvVideo.volume = Math.max(0, Math.min(1, val))
+			if (ytIframe && Number.isFinite(val)) {
+				sendYtCommand('setVolume', [Math.round(Math.max(0, Math.min(1, val)) * 100)])
 			}
 		},
 		setMode: setMediaMode,
