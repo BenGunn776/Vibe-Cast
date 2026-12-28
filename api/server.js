@@ -1228,6 +1228,272 @@ app.get(['/api/proxy-image', '/proxy-image'], async (req, res) => {
 	}
 })
 
+// Live IPTV Channels (free-to-air playlists from iptv-org)
+const TV_PLAYLIST_SOURCES = {
+	ru: 'https://iptv-org.github.io/iptv/languages/rus.m3u',
+	music: 'https://iptv-org.github.io/iptv/categories/music.m3u',
+	news: 'https://iptv-org.github.io/iptv/categories/news.m3u',
+	movies: 'https://iptv-org.github.io/iptv/categories/movies.m3u',
+	entertainment: 'https://iptv-org.github.io/iptv/categories/entertainment.m3u',
+	documentary: 'https://iptv-org.github.io/iptv/categories/documentary.m3u',
+	animation: 'https://iptv-org.github.io/iptv/categories/animation.m3u',
+}
+
+const tvChannelsCache = new Map()
+const TV_CACHE_TTL_MS = 30 * 60 * 1000
+
+function parseM3uChannels(m3uText, defaultGroup) {
+	const lines = String(m3uText || '').split(/\r?\n/)
+	const seenUrls = new Set()
+	const channels = []
+	let metaLine = ''
+
+	for (const rawLine of lines) {
+		const line = rawLine.trim()
+		if (!line) continue
+		if (line.startsWith('#EXTINF:')) {
+			metaLine = line
+			continue
+		}
+		if (line.startsWith('#')) continue
+
+		const streamUrl = line
+		const info = metaLine
+		metaLine = ''
+
+		if (!info) continue
+		if (!/\.m3u8(\?|$)/i.test(streamUrl)) continue
+		if (!isValidPublicHttpUrl(streamUrl)) continue
+		if (seenUrls.has(streamUrl)) continue
+
+		const commaIdx = info.lastIndexOf(',')
+		let name = commaIdx >= 0 ? info.slice(commaIdx + 1).trim() : ''
+		if (!name) continue
+
+		const lowerName = name.toLowerCase()
+		if (lowerName.includes('[geo-blocked]') || lowerName.includes('[not 24/7]')) {
+			continue
+		}
+
+		let quality = ''
+		const resMatch = name.match(/\((\d{3,4}p)\)/i)
+		if (resMatch) {
+			quality = resMatch[1].toUpperCase()
+		}
+		name = name.replace(/\s*\[[^\]]*\]\s*/g, ' ').replace(/\s+/g, ' ').trim()
+		if (!name) continue
+
+		const idMatch = info.match(/tvg-id="([^"]*)"/i)
+		const logoMatch = info.match(/tvg-logo="([^"]*)"/i)
+		const groupMatch = info.match(/group-title="([^"]*)"/i)
+
+		const logo =
+			logoMatch && isValidPublicHttpUrl(logoMatch[1]) ? logoMatch[1].trim() : ''
+		const group = groupMatch && groupMatch[1].trim()
+			? groupMatch[1].trim().split(';')[0].trim()
+			: defaultGroup
+
+		seenUrls.add(streamUrl)
+		channels.push({
+			id: (idMatch && idMatch[1].trim()) || `tv-${channels.length}-${name.slice(0, 24)}`,
+			name,
+			logo,
+			group: group || defaultGroup,
+			quality,
+			url: streamUrl,
+			isHttps: streamUrl.startsWith('https://'),
+		})
+	}
+
+	channels.sort((a, b) => {
+		const scoreA = (a.isHttps ? 4 : 0) + (a.logo ? 2 : 0) + (a.quality ? 1 : 0)
+		const scoreB = (b.isHttps ? 4 : 0) + (b.logo ? 2 : 0) + (b.quality ? 1 : 0)
+		if (scoreB !== scoreA) return scoreB - scoreA
+		return a.name.localeCompare(b.name)
+	})
+
+	return channels.slice(0, 80).map(({ isHttps, ...ch }) => ch)
+}
+
+app.get(['/api/tv-channels', '/tv-channels'], async (req, res) => {
+	const rawCategory = String(req.query.category || 'ru').toLowerCase()
+	const category = Object.prototype.hasOwnProperty.call(TV_PLAYLIST_SOURCES, rawCategory)
+		? rawCategory
+		: 'ru'
+
+	const cached = tvChannelsCache.get(category)
+	if (cached && Date.now() - cached.ts < TV_CACHE_TTL_MS) {
+		res.setHeader('Cache-Control', 'public, max-age=300')
+		return res.json({ category, channels: cached.channels })
+	}
+
+	const sourceUrl = TV_PLAYLIST_SOURCES[category]
+	const controller = new AbortController()
+	const timeoutId = setTimeout(() => {
+		try {
+			controller.abort()
+		} catch {}
+	}, 10000)
+
+	try {
+		const { response } = await fetchWithSafeRedirects(
+			sourceUrl,
+			{
+				'User-Agent': BROWSER_STREAM_UA,
+				Accept: 'text/plain, application/x-mpegurl, */*',
+			},
+			controller.signal,
+		)
+
+		if (!response.ok) {
+			if (response.body) await response.body.cancel().catch(() => {})
+			return res.status(response.status).json({ error: 'TV playlist unavailable' })
+		}
+
+		const text = await response.text()
+		const channels = parseM3uChannels(text, category.toUpperCase())
+		tvChannelsCache.set(category, { ts: Date.now(), channels })
+
+		res.setHeader('Cache-Control', 'public, max-age=300')
+		return res.json({ category, channels })
+	} catch (err) {
+		return res.status(502).json({ error: `Failed to load TV channels: ${err.message}` })
+	} finally {
+		clearTimeout(timeoutId)
+	}
+})
+
+function rewriteHlsPlaylist(manifestText, baseUrl) {
+	const toProxy = rawRef => {
+		const ref = String(rawRef || '').trim()
+		if (!ref || ref.startsWith('data:')) return ref
+		try {
+			const resolved = new URL(ref, baseUrl).toString()
+			if (!isValidPublicHttpUrl(resolved)) return ''
+			return `/api/proxy-hls?url=${encodeURIComponent(resolved)}`
+		} catch {
+			return ''
+		}
+	}
+
+	return String(manifestText || '')
+		.split(/\r?\n/)
+		.map(line => {
+			const trimmed = line.trim()
+			if (!trimmed) return line
+			if (trimmed.startsWith('#')) {
+				return line.replace(/URI="([^"]+)"/gi, (_m, uri) => {
+					const proxied = toProxy(uri)
+					return proxied ? `URI="${proxied}"` : 'URI=""'
+				})
+			}
+			const proxied = toProxy(trimmed)
+			return proxied || line
+		})
+		.join('\n')
+}
+
+// SSRF-safe HLS playlist & segment proxy (resolves CORS and HTTP-on-HTTPS mixed content)
+app.get(['/api/proxy-hls', '/proxy-hls'], async (req, res) => {
+	const targetUrl = req.query.url
+	if (!targetUrl || typeof targetUrl !== 'string' || !isValidPublicHttpUrl(targetUrl)) {
+		return res.status(400).send('Invalid or missing url parameter')
+	}
+
+	const controller = new AbortController()
+	const timeoutId = setTimeout(() => {
+		try {
+			controller.abort()
+		} catch {}
+	}, 15000)
+
+	res.on('close', () => {
+		if (!res.writableEnded) {
+			try {
+				controller.abort()
+			} catch {}
+		}
+	})
+
+	try {
+		const reqHeaders = {
+			'User-Agent': BROWSER_STREAM_UA,
+			Accept: '*/*',
+		}
+		if (req.headers.range) {
+			reqHeaders.Range = req.headers.range
+		}
+
+		const { response, finalUrl } = await fetchWithSafeRedirects(
+			targetUrl,
+			reqHeaders,
+			controller.signal,
+		)
+
+		if (!response.ok) {
+			if (response.body) await response.body.cancel().catch(() => {})
+			return res.status(response.status).send('HLS upstream error')
+		}
+
+		const contentType = (response.headers.get('content-type') || '').toLowerCase()
+		const looksLikeManifest =
+			contentType.includes('mpegurl') ||
+			contentType.includes('x-mpegurl') ||
+			/\.m3u8(\?|$)/i.test(finalUrl)
+
+		res.setHeader('Access-Control-Allow-Origin', '*')
+		res.setHeader('Cache-Control', 'no-store, no-transform')
+		res.setHeader('X-Accel-Buffering', 'no')
+
+		if (looksLikeManifest) {
+			const text = await response.text()
+			if (text.trimStart().startsWith('#EXTM3U')) {
+				const rewritten = rewriteHlsPlaylist(text, finalUrl)
+				res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8')
+				return res.status(200).send(rewritten)
+			}
+			res.setHeader('Content-Type', contentType || 'text/plain; charset=utf-8')
+			return res.status(200).send(text)
+		}
+
+		res.status(response.status)
+		res.setHeader('Content-Type', contentType || 'video/mp2t')
+		const contentLength = response.headers.get('content-length')
+		if (contentLength) res.setHeader('Content-Length', contentLength)
+		const contentRange = response.headers.get('content-range')
+		if (contentRange) res.setHeader('Content-Range', contentRange)
+		const acceptRanges = response.headers.get('accept-ranges')
+		if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges)
+
+		if (response.body) {
+			const stream = Readable.fromWeb(response.body)
+			res.on('close', () => {
+				if (!res.writableEnded && !stream.destroyed) {
+					try {
+						stream.destroy()
+					} catch {}
+				}
+			})
+			stream.on('error', () => {
+				if (!res.writableEnded) {
+					try {
+						res.end()
+					} catch {}
+				}
+			})
+			stream.pipe(res)
+		} else {
+			res.status(502).send('Empty HLS body')
+		}
+	} catch (err) {
+		if (!res.headersSent) {
+			res.status(502).send(`HLS proxy failed: ${err.message}`)
+		}
+	} finally {
+		clearTimeout(timeoutId)
+	}
+})
+
 // Serve static assets with efficient caching headers for PageSpeed
 const staticAssetHeaders = (res, filePath) => {
 	if (/\.(html|js|css)$/i.test(filePath)) {

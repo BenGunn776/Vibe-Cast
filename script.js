@@ -4647,6 +4647,11 @@ miniPlayBtn.addEventListener('click', e => {
 })
 
 mainPlayTrigger.addEventListener('click', () => {
+	if (window.__vibeTv && document.body.getAttribute('data-media-mode') === 'tv') {
+		window.__vibeTv.togglePlay()
+		animatePress(mainPlayTrigger)
+		return
+	}
 	isPlaying ? stopAudio() : playAudio()
 	animatePress(mainPlayTrigger)
 })
@@ -4664,6 +4669,11 @@ bannerLikeBtn.addEventListener('click', e => {
 })
 
 mainHeartBtn.addEventListener('click', () => {
+	if (window.__vibeTv && document.body.getAttribute('data-media-mode') === 'tv') {
+		window.__vibeTv.toggleFavorite()
+		animatePress(mainHeartBtn)
+		return
+	}
 	toggleLike()
 	animatePress(mainHeartBtn)
 })
@@ -4675,11 +4685,21 @@ bannerShareBtn.addEventListener('click', e => {
 })
 
 mainNextBtn.addEventListener('click', e => {
+	if (window.__vibeTv && document.body.getAttribute('data-media-mode') === 'tv') {
+		window.__vibeTv.next()
+		animatePress(e.currentTarget)
+		return
+	}
 	playNextStation()
 	animatePress(e.currentTarget)
 })
 
 mainPrevBtn.addEventListener('click', e => {
+	if (window.__vibeTv && document.body.getAttribute('data-media-mode') === 'tv') {
+		window.__vibeTv.prev()
+		animatePress(e.currentTarget)
+		return
+	}
 	playPrevStation()
 	animatePress(e.currentTarget)
 })
@@ -4700,6 +4720,9 @@ volumeSlider.addEventListener('input', e => {
 	const val = e.target.value
 	audio.volume = val
 	userTargetVolume = parseFloat(val)
+	if (window.__vibeTv && typeof window.__vibeTv.setVolume === 'function') {
+		window.__vibeTv.setVolume(userTargetVolume)
+	}
 	volumeLabel.innerText = `Громкость: ${Math.round(val * 100)}%`
 	updateSliderBackground(val)
 	if (sleepTimeRemaining > 10) audio.volume = userTargetVolume
@@ -5868,6 +5891,620 @@ setTimeout(hideAppSplashScreen, 3500)
 			animatePress(btn)
 		})
 	})
+
+	// =========================================================
+	// Live TV Mode Controller (iptv-org HLS channels)
+	// =========================================================
+	const TV_CATEGORY_TITLES = {
+		ru: 'ТВ · Все (RU)',
+		music: 'ТВ · Музыка',
+		news: 'ТВ · Новости',
+		movies: 'ТВ · Кино',
+		entertainment: 'ТВ · Развлечения',
+		documentary: 'ТВ · Познавательные',
+		animation: 'ТВ · Мультфильмы',
+		favorites: 'ТВ · Избранное',
+	}
+	const TV_FAVORITES_KEY = 'vibe_tv_favorites'
+
+	const modeSwitchBtns = document.querySelectorAll('[data-drawer-mode]')
+	const drawerRadioPanel = document.getElementById('jp-drawer-radio-panel')
+	const drawerTvPanel = document.getElementById('jp-drawer-tv-panel')
+	const drawerTvItems = document.querySelectorAll('.jp-drawer-tv-item[data-tv-category]')
+	const tvTabs = document.querySelectorAll('.jp-tv-tab[data-tv-tab]')
+	const tvCatalogSection = document.getElementById('jp-tv-catalog-section')
+	const tvHeading = document.getElementById('jp-tv-heading')
+	const tvCountEl = document.getElementById('jp-tv-count')
+	const tvSearchInput = document.getElementById('jp-tv-search-input')
+	const tvLoader = document.getElementById('jp-tv-loader')
+	const tvList = document.getElementById('jp-tv-list')
+	const backToRadioBtn = document.getElementById('jp-back-to-radio-btn')
+
+	const tvStage = document.getElementById('jp-tv-stage')
+	const tvVideo = document.getElementById('jp-tv-video')
+	const tvQuality = document.getElementById('jp-tv-quality')
+	const tvFullscreenBtn = document.getElementById('jp-tv-fullscreen-btn')
+	const tvStatus = document.getElementById('jp-tv-status')
+	const tvStatusSpinner = document.getElementById('jp-tv-status-spinner')
+	const tvStatusText = document.getElementById('jp-tv-status-text')
+	const tvRetryBtn = document.getElementById('jp-tv-retry-btn')
+	const tvActiveLogo = document.getElementById('jp-tv-active-logo')
+	const tvActiveName = document.getElementById('jp-tv-active-name')
+	const tvActiveGroup = document.getElementById('jp-tv-active-group')
+
+	let mediaMode = 'radio'
+	let activeTvCategory = 'ru'
+	let tvChannels = []
+	let activeTvChannel = null
+	let tvPlaying = false
+	let tvHlsInstance = null
+	let tvLoadToken = 0
+	const tvCategoryCache = new Map()
+
+	function loadTvFavorites() {
+		try {
+			const raw = localStorage.getItem(TV_FAVORITES_KEY)
+			const parsed = raw ? JSON.parse(raw) : []
+			return Array.isArray(parsed) ? parsed.filter(ch => ch && ch.url) : []
+		} catch {
+			return []
+		}
+	}
+
+	function saveTvFavorites(list) {
+		try {
+			localStorage.setItem(TV_FAVORITES_KEY, JSON.stringify(list))
+		} catch {}
+	}
+
+	function isTvFavorite(channel) {
+		if (!channel || !channel.url) return false
+		return loadTvFavorites().some(item => item.url === channel.url)
+	}
+
+	function setDrawerPanel(mode) {
+		const isTv = mode === 'tv'
+		modeSwitchBtns.forEach(btn => {
+			const active = btn.getAttribute('data-drawer-mode') === (isTv ? 'tv' : 'radio')
+			btn.classList.toggle('active', active)
+			btn.setAttribute('aria-selected', active ? 'true' : 'false')
+		})
+		if (drawerRadioPanel) drawerRadioPanel.classList.toggle('hidden', isTv)
+		if (drawerTvPanel) drawerTvPanel.classList.toggle('hidden', !isTv)
+	}
+
+	function setTvStatus(message, { loading = false, showRetry = false } = {}) {
+		if (!tvStatus) return
+		if (!message) {
+			tvStatus.classList.add('hidden')
+			return
+		}
+		tvStatus.classList.remove('hidden')
+		if (tvStatusText) tvStatusText.textContent = message
+		if (tvStatusSpinner) tvStatusSpinner.classList.toggle('hidden', !loading)
+		if (tvRetryBtn) tvRetryBtn.classList.toggle('hidden', !showRetry)
+	}
+
+	function destroyTvHls() {
+		if (tvHlsInstance) {
+			try {
+				tvHlsInstance.destroy()
+			} catch {}
+			tvHlsInstance = null
+		}
+		if (tvVideo) {
+			try {
+				tvVideo.pause()
+				tvVideo.removeAttribute('src')
+				tvVideo.load()
+			} catch {}
+		}
+		tvPlaying = false
+	}
+
+	function syncTvTransportUI() {
+		if (mediaMode !== 'tv') return
+		if (mainPlayBtn) {
+			mainPlayBtn.className = tvPlaying
+				? 'fa-solid fa-pause main-play-icon'
+				: 'fa-solid fa-play main-play-icon'
+		}
+		if (mainHeartIcon) {
+			const fav = isTvFavorite(activeTvChannel)
+			mainHeartIcon.className = fav
+				? 'fa-solid fa-heart heart-icon liked-heart'
+				: 'fa-regular fa-heart heart-icon'
+		}
+		if (tvList) {
+			tvList.querySelectorAll('li[data-tv-url]').forEach(li => {
+				const isCurrent = Boolean(activeTvChannel && li.getAttribute('data-tv-url') === activeTvChannel.url)
+				li.classList.toggle('active-station', isCurrent)
+				li.classList.toggle('is-playing', isCurrent && tvPlaying)
+			})
+		}
+	}
+
+	function setMediaMode(nextMode) {
+		const normalized = nextMode === 'tv' ? 'tv' : 'radio'
+		mediaMode = normalized
+		body.setAttribute('data-media-mode', normalized)
+		setDrawerPanel(normalized)
+
+		if (normalized === 'tv') {
+			if (isPlaying && typeof stopAudio === 'function') {
+				stopAudio()
+			}
+			if (tvStage) tvStage.classList.remove('hidden')
+			if (tvCatalogSection) tvCatalogSection.classList.remove('hidden')
+			if (settingsSection) settingsSection.classList.add('hidden')
+			if (body.getAttribute('data-jp-view') === 'settings') {
+				body.setAttribute('data-jp-view', 'home')
+				navBtns.forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-nav') === 'home'))
+			}
+			if (headerTitle) {
+				headerTitle.textContent = TV_CATEGORY_TITLES[activeTvCategory] || 'ТВ каналы'
+			}
+			syncTvTransportUI()
+		} else {
+			destroyTvHls()
+			setTvStatus('')
+			if (tvStage) tvStage.classList.add('hidden')
+			if (tvCatalogSection) tvCatalogSection.classList.add('hidden')
+			const activeTab = document.querySelector('.tab-btn:not(.jp-tv-tab).active')
+			const currentG = activeTab ? activeTab.getAttribute('data-genre') : 'lofi'
+			syncHeaderAndDrawer(currentG || 'lofi')
+			if (typeof updateUIState === 'function') updateUIState(isPlaying)
+			if (typeof updateHeartState === 'function') updateHeartState()
+		}
+	}
+
+	function playTvChannel(channel, useProxy = false) {
+		if (!channel || !channel.url || !tvVideo) return
+		activeTvChannel = channel
+		if (mediaMode !== 'tv') setMediaMode('tv')
+
+		if (isPlaying && typeof stopAudio === 'function') stopAudio()
+		destroyTvHls()
+
+		if (tvActiveName) tvActiveName.textContent = channel.name || 'ТВ канал'
+		if (tvActiveGroup) tvActiveGroup.textContent = channel.group || 'Прямой эфир'
+		if (tvQuality) tvQuality.textContent = channel.quality || 'LIVE'
+		if (tvActiveLogo) {
+			if (channel.logo) {
+				const safeLogo = channel.logo.startsWith('http://')
+					? `/api/proxy-image?url=${encodeURIComponent(channel.logo)}`
+					: channel.logo
+				tvActiveLogo.src = safeLogo
+				tvActiveLogo.alt = channel.name || ''
+				tvActiveLogo.classList.remove('hidden')
+				tvActiveLogo.onerror = () => tvActiveLogo.classList.add('hidden')
+			} else {
+				tvActiveLogo.classList.add('hidden')
+			}
+		}
+
+		const shouldProxy =
+			useProxy ||
+			channel.url.startsWith('http://') ||
+			(location.protocol === 'https:' && !channel.url.startsWith('https://'))
+		const streamSrc = shouldProxy
+			? `/api/proxy-hls?url=${encodeURIComponent(channel.url)}`
+			: channel.url
+
+		const startVolume = volumeSlider ? parseFloat(volumeSlider.value) : 0.6
+		tvVideo.volume = Number.isFinite(startVolume) ? Math.max(0, Math.min(1, startVolume)) : 0.6
+		tvVideo.muted = false
+
+		setTvStatus('Подключаем эфир...', { loading: true })
+		syncTvTransportUI()
+
+		if (window.Hls && window.Hls.isSupported()) {
+			const hls = new window.Hls({
+				enableWorker: true,
+				lowLatencyMode: true,
+				backBufferLength: 30,
+				maxBufferLength: 20,
+				manifestLoadingTimeOut: 12000,
+				levelLoadingTimeOut: 12000,
+				fragLoadingTimeOut: 12000,
+			})
+			tvHlsInstance = hls
+			hls.loadSource(streamSrc)
+			hls.attachMedia(tvVideo)
+
+			hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+				if (tvHlsInstance !== hls) return
+				setTvStatus('')
+				tvVideo.play().then(() => {
+					tvPlaying = true
+					syncTvTransportUI()
+				}).catch(() => {
+					tvPlaying = false
+					setTvStatus('Нажмите Play для запуска', { showRetry: false })
+					syncTvTransportUI()
+				})
+			})
+
+			hls.on(window.Hls.Events.LEVEL_LOADED, (_evt, data) => {
+				if (tvHlsInstance !== hls || !tvQuality) return
+				const curLevel = hls.levels && hls.levels[hls.currentLevel >= 0 ? hls.currentLevel : 0]
+				if (curLevel && curLevel.height) {
+					tvQuality.textContent = `${curLevel.height}P`
+				} else if (data && data.details && data.details.live) {
+					tvQuality.textContent = channel.quality || 'LIVE'
+				}
+			})
+
+			hls.on(window.Hls.Events.ERROR, (_evt, data) => {
+				if (tvHlsInstance !== hls) return
+				if (data && data.fatal) {
+					if (!shouldProxy && data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
+						playTvChannel(channel, true)
+						return
+					}
+					if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+						try {
+							hls.recoverMediaError()
+							return
+						} catch {}
+					}
+					tvPlaying = false
+					setTvStatus('Канал временно недоступен', { showRetry: true })
+					syncTvTransportUI()
+				}
+			})
+		} else if (tvVideo.canPlayType('application/vnd.apple.mpegurl')) {
+			tvVideo.src = streamSrc
+			tvVideo.play().then(() => {
+				setTvStatus('')
+				tvPlaying = true
+				syncTvTransportUI()
+			}).catch(() => {
+				if (!shouldProxy) {
+					playTvChannel(channel, true)
+					return
+				}
+				tvPlaying = false
+				setTvStatus('Канал временно недоступен', { showRetry: true })
+				syncTvTransportUI()
+			})
+		} else {
+			setTvStatus('HLS не поддерживается в этом браузере', { showRetry: false })
+		}
+	}
+
+	function toggleTvFavorite(channel) {
+		const target = channel || activeTvChannel
+		if (!target || !target.url) return
+		const list = loadTvFavorites()
+		const idx = list.findIndex(item => item.url === target.url)
+		if (idx >= 0) {
+			list.splice(idx, 1)
+		} else {
+			list.unshift({
+				id: target.id || target.url,
+				name: target.name || 'ТВ канал',
+				logo: target.logo || '',
+				group: target.group || 'ТВ',
+				quality: target.quality || '',
+				url: target.url,
+			})
+		}
+		saveTvFavorites(list)
+		if (activeTvCategory === 'favorites') {
+			tvChannels = list
+			renderTvList()
+		} else if (tvList) {
+			tvList.querySelectorAll('li[data-tv-url]').forEach(li => {
+				if (li.getAttribute('data-tv-url') === target.url) {
+					const favBtn = li.querySelector('.jp-tv-fav-btn')
+					if (favBtn) {
+						const nowFav = idx < 0
+						favBtn.classList.toggle('is-fav', nowFav)
+						const ic = favBtn.querySelector('i')
+						if (ic) ic.className = nowFav ? 'fa-solid fa-heart' : 'fa-regular fa-heart'
+					}
+				}
+			})
+		}
+		syncTvTransportUI()
+	}
+
+	function renderTvList() {
+		if (!tvList) return
+		const q = tvSearchInput ? tvSearchInput.value.trim().toLowerCase() : ''
+		const favUrls = new Set(loadTvFavorites().map(item => item.url))
+		const filtered = tvChannels.filter(ch => {
+			if (!q) return true
+			return (
+				(ch.name || '').toLowerCase().includes(q) ||
+				(ch.group || '').toLowerCase().includes(q)
+			)
+		})
+
+		if (tvCountEl) tvCountEl.textContent = String(filtered.length)
+		tvList.innerHTML = ''
+
+		if (!filtered.length) {
+			const emptyLi = document.createElement('li')
+			emptyLi.className = 'empty-msg'
+			emptyLi.textContent =
+				activeTvCategory === 'favorites'
+					? 'В избранном ТВ пока пусто'
+					: 'Каналы не найдены'
+			tvList.appendChild(emptyLi)
+			return
+		}
+
+		filtered.forEach(ch => {
+			const li = document.createElement('li')
+			li.setAttribute('data-tv-url', ch.url)
+			const isCurrent = Boolean(activeTvChannel && activeTvChannel.url === ch.url)
+			if (isCurrent) li.classList.add('active-station')
+			if (isCurrent && tvPlaying) li.classList.add('is-playing')
+
+			const safeName = typeof escapeForHtml === 'function' ? escapeForHtml(ch.name) : ch.name
+			const safeGroup = typeof escapeForHtml === 'function' ? escapeForHtml(ch.group || 'ТВ') : (ch.group || 'ТВ')
+			const safeQuality = typeof escapeForHtml === 'function' ? escapeForHtml(ch.quality || '') : (ch.quality || '')
+			const isFav = favUrls.has(ch.url)
+			const logoSrc = ch.logo
+				? ch.logo.startsWith('http://')
+					? `/api/proxy-image?url=${encodeURIComponent(ch.logo)}`
+					: ch.logo
+				: ''
+
+			const safeLogoSrc = logoSrc
+				? typeof escapeForHtml === 'function'
+					? escapeForHtml(logoSrc)
+					: logoSrc
+				: ''
+
+			li.innerHTML = `
+				<div class="jp-tv-row-main">
+					<div class="jp-tv-logo-box">
+						${safeLogoSrc ? `<img src="${safeLogoSrc}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : '<i class="fa-solid fa-tv" aria-hidden="true"></i>'}
+					</div>
+					<div class="li-info">
+						<div class="li-title">${safeName}</div>
+						<div class="li-meta">${safeGroup}</div>
+					</div>
+				</div>
+				<div class="jp-tv-row-right">
+					${safeQuality ? `<span class="jp-tv-row-badge">${safeQuality}</span>` : ''}
+					<span class="li-playing-indicator" aria-hidden="true"><span></span><span></span><span></span></span>
+					<button type="button" class="jp-tv-fav-btn ${isFav ? 'is-fav' : ''}" aria-label="Избранное ТВ">
+						<i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
+					</button>
+				</div>
+			`
+
+			const img = li.querySelector('img')
+			if (img) {
+				img.addEventListener('error', () => {
+					const box = img.parentElement
+					if (box) box.innerHTML = '<i class="fa-solid fa-tv" aria-hidden="true"></i>'
+				})
+			}
+
+			const favBtn = li.querySelector('.jp-tv-fav-btn')
+			if (favBtn) {
+				favBtn.addEventListener('click', e => {
+					e.stopPropagation()
+					toggleTvFavorite(ch)
+				})
+			}
+
+			li.addEventListener('click', () => playTvChannel(ch, false))
+			tvList.appendChild(li)
+		})
+	}
+
+	async function loadTvCategory(category) {
+		const cat = category || 'ru'
+		activeTvCategory = cat
+		const token = ++tvLoadToken
+
+		drawerTvItems.forEach(btn => {
+			btn.classList.toggle('active', btn.getAttribute('data-tv-category') === cat)
+		})
+		tvTabs.forEach(btn => {
+			btn.classList.toggle('active', btn.getAttribute('data-tv-tab') === cat)
+		})
+		if (tvHeading) {
+			tvHeading.textContent = (TV_CATEGORY_TITLES[cat] || 'ТВ каналы').replace(/^ТВ ·\s*/, 'ТВ · ')
+		}
+		if (mediaMode === 'tv' && headerTitle) {
+			headerTitle.textContent = TV_CATEGORY_TITLES[cat] || 'ТВ каналы'
+		}
+
+		if (cat === 'favorites') {
+			if (tvLoader) tvLoader.classList.add('hidden')
+			tvChannels = loadTvFavorites()
+			renderTvList()
+			return
+		}
+
+		if (tvCategoryCache.has(cat)) {
+			if (tvLoader) tvLoader.classList.add('hidden')
+			tvChannels = tvCategoryCache.get(cat)
+			renderTvList()
+			return
+		}
+
+		if (tvLoader) tvLoader.classList.remove('hidden')
+		if (tvList) tvList.innerHTML = ''
+		if (tvCountEl) tvCountEl.textContent = '...'
+
+		try {
+			const res = await fetch(`/api/tv-channels?category=${encodeURIComponent(cat)}`)
+			if (!res.ok) throw new Error(`HTTP ${res.status}`)
+			const data = await res.json()
+			if (token !== tvLoadToken) return
+			const list = Array.isArray(data.channels) ? data.channels : []
+			tvCategoryCache.set(cat, list)
+			tvChannels = list
+			renderTvList()
+		} catch {
+			if (token !== tvLoadToken) return
+			tvChannels = []
+			if (tvCountEl) tvCountEl.textContent = '0'
+			if (tvList) {
+				tvList.innerHTML = '<li class="empty-msg">Не удалось загрузить список ТВ каналов</li>'
+			}
+		} finally {
+			if (token === tvLoadToken && tvLoader) tvLoader.classList.add('hidden')
+		}
+	}
+
+	function toggleTvPlay() {
+		if (!tvVideo) return
+		if (!activeTvChannel) {
+			if (tvChannels.length > 0) {
+				playTvChannel(tvChannels[0], false)
+			}
+			return
+		}
+		if (tvVideo.paused || !tvPlaying) {
+			tvVideo.play().then(() => {
+				setTvStatus('')
+				tvPlaying = true
+				syncTvTransportUI()
+			}).catch(() => {
+				playTvChannel(activeTvChannel, false)
+			})
+		} else {
+			tvVideo.pause()
+			tvPlaying = false
+			syncTvTransportUI()
+		}
+	}
+
+	function stepTvChannel(delta) {
+		if (!tvChannels.length) return
+		const idx = activeTvChannel
+			? tvChannels.findIndex(ch => ch.url === activeTvChannel.url)
+			: -1
+		const nextIdx = (idx + delta + tvChannels.length) % tvChannels.length
+		playTvChannel(tvChannels[nextIdx], false)
+	}
+
+	// Video lifecycle listeners
+	if (tvVideo) {
+		tvVideo.addEventListener('playing', () => {
+			setTvStatus('')
+			tvPlaying = true
+			syncTvTransportUI()
+		})
+		tvVideo.addEventListener('pause', () => {
+			tvPlaying = false
+			syncTvTransportUI()
+		})
+		tvVideo.addEventListener('waiting', () => {
+			if (activeTvChannel && tvPlaying) {
+				setTvStatus('Буферизация...', { loading: true })
+			}
+		})
+		tvVideo.addEventListener('click', () => {
+			toggleTvPlay()
+		})
+	}
+
+	if (tvRetryBtn) {
+		tvRetryBtn.addEventListener('click', () => {
+			if (activeTvChannel) playTvChannel(activeTvChannel, true)
+		})
+	}
+
+	if (tvFullscreenBtn && tvVideo) {
+		tvFullscreenBtn.addEventListener('click', () => {
+			if (tvStage && tvStage.requestFullscreen) {
+				if (document.fullscreenElement) {
+					document.exitFullscreen().catch(() => {})
+				} else {
+					tvStage.requestFullscreen().catch(() => {
+						if (tvVideo.webkitEnterFullscreen) tvVideo.webkitEnterFullscreen()
+					})
+				}
+			} else if (tvVideo.webkitEnterFullscreen) {
+				tvVideo.webkitEnterFullscreen()
+			}
+		})
+	}
+
+	// Segmented Radio / TV switch inside burger drawer (keeps drawer open)
+	modeSwitchBtns.forEach(btn => {
+		btn.addEventListener('click', () => {
+			const target = btn.getAttribute('data-drawer-mode') === 'tv' ? 'tv' : 'radio'
+			setDrawerPanel(target)
+		})
+	})
+
+	// Radio genre clicks always return cleanly to Radio mode
+	drawerItems.forEach(item => {
+		if (!item.hasAttribute('data-drawer-genre')) return
+		item.addEventListener('click', () => {
+			if (mediaMode === 'tv') setMediaMode('radio')
+		}, true)
+	})
+
+	// TV category clicks switch to TV mode and load channels
+	drawerTvItems.forEach(item => {
+		item.addEventListener('click', () => {
+			const cat = item.getAttribute('data-tv-category') || 'ru'
+			setDrawerOpen(false)
+			setMediaMode('tv')
+			if (tvSearchInput) tvSearchInput.value = ''
+			loadTvCategory(cat)
+			requestAnimationFrame(() => scrollToTopSmooth())
+		})
+	})
+
+	tvTabs.forEach(btn => {
+		btn.addEventListener('click', () => {
+			const cat = btn.getAttribute('data-tv-tab') || 'ru'
+			if (tvSearchInput) tvSearchInput.value = ''
+			loadTvCategory(cat)
+		})
+	})
+
+	if (tvSearchInput) {
+		tvSearchInput.addEventListener('input', () => renderTvList())
+	}
+
+	if (backToRadioBtn) {
+		backToRadioBtn.addEventListener('click', () => {
+			setMediaMode('radio')
+			setView('home', { collapseCatalog: false, scrollTop: true })
+		})
+	}
+
+	if (headerTitle) {
+		headerTitle.addEventListener('click', () => {
+			if (mediaMode === 'tv') setMediaMode('radio')
+		}, true)
+	}
+
+	navBtns.forEach(btn => {
+		btn.addEventListener('click', () => {
+			const view = btn.getAttribute('data-nav')
+			if (mediaMode === 'tv' && view && view !== 'settings') {
+				setMediaMode('radio')
+			}
+		}, true)
+	})
+
+	window.__vibeTv = {
+		togglePlay: toggleTvPlay,
+		next: () => stepTvChannel(1),
+		prev: () => stepTvChannel(-1),
+		toggleFavorite: () => toggleTvFavorite(activeTvChannel),
+		setVolume: val => {
+			if (tvVideo && Number.isFinite(val)) {
+				tvVideo.volume = Math.max(0, Math.min(1, val))
+			}
+		},
+		setMode: setMediaMode,
+	}
 
 	// Sync initial wave and header title
 	syncHeaderAndDrawer(typeof targetGenre !== 'undefined' ? targetGenre : 'lofi')

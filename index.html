@@ -38,7 +38,7 @@
 			rel="stylesheet"
 			href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
 		/>
-		<link rel="stylesheet" href="style.css?v=2.0.7" />
+		<link rel="stylesheet" href="style.css?v=2.0.8" />
 		<link rel="icon" href="assets/icons/favicon.svg?v=2" type="image/svg+xml" />
 		<link rel="icon" href="assets/icons/favicon-32.png?v=2" type="image/png" sizes="32x32" />
 		<link rel="icon" href="assets/icons/icon-192.png?v=2" type="image/png" sizes="192x192" />
@@ -108,36 +108,98 @@
 					<i class="fa-solid fa-xmark"></i>
 				</button>
 			</div>
-			<nav class="jp-drawer-nav" aria-label="Жанры радио">
-				<button class="jp-drawer-item active" data-drawer-genre="lofi">
-					<span>Lo-Fi Radio</span>
-					<span class="jp-drawer-sub">Lo-Fi Hip Hop · Chillhop</span>
+			<div class="jp-drawer-mode-switch" role="tablist" aria-label="Раздел эфира">
+				<button
+					type="button"
+					class="jp-mode-btn active"
+					data-drawer-mode="radio"
+					role="tab"
+					aria-selected="true"
+				>
+					<i class="fa-solid fa-radio" aria-hidden="true"></i>
+					<span>Радио</span>
 				</button>
-				<button class="jp-drawer-item" data-drawer-genre="chill">
-					<span>Chill Radio</span>
-					<span class="jp-drawer-sub">Chillout · Lounge</span>
+				<button
+					type="button"
+					class="jp-mode-btn"
+					data-drawer-mode="tv"
+					role="tab"
+					aria-selected="false"
+				>
+					<i class="fa-solid fa-tv" aria-hidden="true"></i>
+					<span>ТВ</span>
 				</button>
-				<button class="jp-drawer-item" data-drawer-genre="ambient">
-					<span>Ambient Radio</span>
-					<span class="jp-drawer-sub">Ambient · Drone</span>
-				</button>
-				<button class="jp-drawer-item" data-drawer-genre="deep">
-					<span>Deep Radio</span>
-					<span class="jp-drawer-sub">Deep House · Organic House</span>
-				</button>
-				<button class="jp-drawer-item" data-drawer-genre="night">
-					<span>Night Radio</span>
-					<span class="jp-drawer-sub">Future Garage · Downtempo</span>
-				</button>
-				<button class="jp-drawer-item" data-drawer-genre="jazz">
-					<span>Jazz Radio</span>
-					<span class="jp-drawer-sub">Smooth Jazz · Jazzhop</span>
-				</button>
-				<div class="jp-drawer-divider"></div>
-				<button class="jp-drawer-item" data-drawer-genre="favorites">
-					<span>Избранное</span>
-					<span class="jp-drawer-sub">Сохранённые станции</span>
-				</button>
+			</div>
+			<nav class="jp-drawer-nav" aria-label="Разделы радио и ТВ">
+				<div id="jp-drawer-radio-panel" class="jp-drawer-panel">
+					<div class="jp-drawer-section-label">Радиоканалы</div>
+					<button class="jp-drawer-item active" data-drawer-genre="lofi">
+						<span>Lo-Fi Radio</span>
+						<span class="jp-drawer-sub">Lo-Fi Hip Hop · Chillhop</span>
+					</button>
+					<button class="jp-drawer-item" data-drawer-genre="chill">
+						<span>Chill Radio</span>
+						<span class="jp-drawer-sub">Chillout · Lounge</span>
+					</button>
+					<button class="jp-drawer-item" data-drawer-genre="ambient">
+						<span>Ambient Radio</span>
+						<span class="jp-drawer-sub">Ambient · Drone</span>
+					</button>
+					<button class="jp-drawer-item" data-drawer-genre="deep">
+						<span>Deep Radio</span>
+						<span class="jp-drawer-sub">Deep House · Organic House</span>
+					</button>
+					<button class="jp-drawer-item" data-drawer-genre="night">
+						<span>Night Radio</span>
+						<span class="jp-drawer-sub">Future Garage · Downtempo</span>
+					</button>
+					<button class="jp-drawer-item" data-drawer-genre="jazz">
+						<span>Jazz Radio</span>
+						<span class="jp-drawer-sub">Smooth Jazz · Jazzhop</span>
+					</button>
+					<div class="jp-drawer-divider"></div>
+					<button class="jp-drawer-item" data-drawer-genre="favorites">
+						<span>Избранное</span>
+						<span class="jp-drawer-sub">Сохранённые станции</span>
+					</button>
+				</div>
+
+				<div id="jp-drawer-tv-panel" class="jp-drawer-panel hidden">
+					<div class="jp-drawer-section-label">ТВ каналы</div>
+					<button class="jp-drawer-item jp-drawer-tv-item active" data-tv-category="ru">
+						<span>Все ТВ (RU)</span>
+						<span class="jp-drawer-sub">Русскоязычные каналы</span>
+					</button>
+					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="music">
+						<span>Музыка</span>
+						<span class="jp-drawer-sub">Клипы · Концерты · 24/7</span>
+					</button>
+					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="news">
+						<span>Новости</span>
+						<span class="jp-drawer-sub">Мировые и прямые эфиры</span>
+					</button>
+					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="movies">
+						<span>Кино</span>
+						<span class="jp-drawer-sub">Фильмы · Сериалы</span>
+					</button>
+					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="entertainment">
+						<span>Развлечения</span>
+						<span class="jp-drawer-sub">Шоу · Стиль жизни</span>
+					</button>
+					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="documentary">
+						<span>Познавательные</span>
+						<span class="jp-drawer-sub">Наука · Природа · История</span>
+					</button>
+					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="animation">
+						<span>Мультфильмы</span>
+						<span class="jp-drawer-sub">Анимация и детские каналы</span>
+					</button>
+					<div class="jp-drawer-divider"></div>
+					<button class="jp-drawer-item jp-drawer-tv-item" data-tv-category="favorites">
+						<span>Избранное ТВ</span>
+						<span class="jp-drawer-sub">Сохранённые каналы</span>
+					</button>
+				</div>
 			</nav>
 			<div class="jp-drawer-footer">
 				<button id="jp-drawer-eq" class="jp-drawer-action">
@@ -210,6 +272,46 @@
 							<div class="jp-card-extra">
 								<span id="banner-quality" class="jp-extra-meta hidden">128 kbps</span>
 								<span id="banner-clicks" class="jp-extra-meta hidden">0</span>
+							</div>
+						</div>
+					</div>
+
+					<!-- Live TV Video Stage (shown when TV mode is active) -->
+					<div id="jp-tv-stage" class="jp-tv-stage hidden">
+						<video
+							id="jp-tv-video"
+							class="jp-tv-video"
+							playsinline
+							webkit-playsinline
+							preload="auto"
+						></video>
+						<div class="jp-tv-top-bar">
+							<div class="jp-tv-live-pill">
+								<span class="jp-live-dot" aria-hidden="true"></span>
+								<span>ТВ · LIVE</span>
+								<span id="jp-tv-quality" class="jp-tv-quality">HD</span>
+							</div>
+							<button
+								type="button"
+								id="jp-tv-fullscreen-btn"
+								class="icon-btn jp-tv-fs-btn"
+								aria-label="Полный экран"
+							>
+								<i class="fa-solid fa-expand"></i>
+							</button>
+						</div>
+						<div id="jp-tv-status" class="jp-tv-status hidden" role="status">
+							<div id="jp-tv-status-spinner" class="spinner"></div>
+							<span id="jp-tv-status-text">Подключаем эфир...</span>
+							<button type="button" id="jp-tv-retry-btn" class="jp-soft-btn hidden">
+								Повторить
+							</button>
+						</div>
+						<div class="jp-tv-bottom-bar">
+							<img id="jp-tv-active-logo" class="jp-tv-active-logo hidden" src="" alt="" />
+							<div class="jp-tv-active-meta">
+								<div id="jp-tv-active-name" class="jp-tv-active-name">Выберите канал</div>
+								<div id="jp-tv-active-group" class="jp-tv-active-group">Прямой эфир</div>
 							</div>
 						</div>
 					</div>
@@ -554,6 +656,51 @@
 						</div>
 					</div>
 
+					<!-- TV Channels view -->
+					<div id="jp-tv-catalog-section" class="jp-section hidden">
+						<div class="jp-section-head">
+							<div class="jp-tv-head-left">
+								<h2 id="jp-tv-heading" class="jp-section-title">ТВ каналы</h2>
+								<span id="jp-tv-count" class="jp-count-badge">0</span>
+							</div>
+							<button type="button" id="jp-back-to-radio-btn" class="jp-link-btn">
+								К радио
+							</button>
+						</div>
+
+						<div class="jp-search-wrap">
+							<i class="fa-solid fa-magnifying-glass jp-search-icon" aria-hidden="true"></i>
+							<input
+								type="search"
+								id="jp-tv-search-input"
+								class="jp-search-input"
+								placeholder="Найти ТВ канал..."
+								autocomplete="off"
+							/>
+						</div>
+
+						<div class="genre-tabs-container">
+							<div class="genre-tabs jp-tv-tabs">
+								<button type="button" class="tab-btn jp-tv-tab active" data-tv-tab="ru">Все (RU)</button>
+								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="music">Музыка</button>
+								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="news">Новости</button>
+								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="movies">Кино</button>
+								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="entertainment">Шоу</button>
+								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="documentary">Познав.</button>
+								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="animation">Мультф.</button>
+								<button type="button" class="tab-btn jp-tv-tab" data-tv-tab="favorites">Избранное</button>
+							</div>
+						</div>
+
+						<div class="playlist-wrapper">
+							<div id="jp-tv-loader" class="loader hidden">
+								<div class="spinner"></div>
+								<span>Загружаем ТВ каналы...</span>
+							</div>
+							<ul id="jp-tv-list" class="jp-station-list jp-tv-list"></ul>
+						</div>
+					</div>
+
 					<!-- Settings view -->
 					<div id="jp-settings-section" class="jp-section hidden">
 						<div class="jp-section-head">
@@ -728,7 +875,8 @@
 		</div>
 
 		<audio id="audio-element" crossorigin="anonymous"></audio>
+		<script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 		<script defer src="cordova.js"></script>
-		<script defer src="script.js?v=2.0.8"></script>
+		<script defer src="script.js?v=2.0.9"></script>
 	</body>
 </html>
